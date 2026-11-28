@@ -1,21 +1,22 @@
-name: Deploy Android offline authorization to Staging
+name: Legacy Supabase Edge Function deployment to Staging (optional)
 
+# Staging offline authorization now uses the JWT-scoped Cloudflare Worker.
+# Keep this manual-only for an explicit legacy rollback/compatibility deployment.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "supabase/functions/authorize-offline-download/**"
-      - "supabase/functions/_shared/offline-download.ts"
-      - "supabase/functions/_shared/app-origin.ts"
-      - "supabase/config.toml"
-      - ".github/workflows/deploy-offline-download-staging.yml"
   workflow_dispatch:
+    inputs:
+      deploy_legacy_edge_function:
+        description: "Deploy the legacy Supabase Edge Function instead of using the Cloudflare Worker."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   deploy-staging:
+    if: ${{ inputs.deploy_legacy_edge_function }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -27,11 +28,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Verify deployment credential is configured
+      - name: Verify legacy deployment credential is configured
         shell: bash
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
-            echo "::error::Missing GitHub Actions secret SUPABASE_ACCESS_TOKEN."
+            echo "::error::The legacy Edge Function deployment requires the GitHub Actions secret SUPABASE_ACCESS_TOKEN."
             exit 1
           fi
 
@@ -40,21 +41,8 @@ jobs:
         with:
           version: 2.122.0
 
-      - name: Deploy only the offline authorization function to Staging
+      - name: Deploy only the legacy offline authorization function to Staging
         shell: bash
         run: |
           set -euo pipefail
           supabase functions deploy authorize-offline-download --project-ref "$SUPABASE_PROJECT_ID" --use-api --yes
-
-      - name: Verify the Staging function endpoint requires authentication
-        shell: bash
-        run: |
-          set -euo pipefail
-          endpoint="https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/authorize-offline-download"
-          status="$(curl --silent --show-error --output "$RUNNER_TEMP/offline-auth-smoke.txt" --write-out "%{http_code}" --request GET "$endpoint")"
-          if [ "$status" != "401" ] && [ "$status" != "405" ]; then
-            echo "::error::Unexpected Staging endpoint response: HTTP $status"
-            cat "$RUNNER_TEMP/offline-auth-smoke.txt"
-            exit 1
-          fi
-          echo "Staging endpoint is reachable and rejects unauthenticated or unsupported requests (HTTP $status)."
