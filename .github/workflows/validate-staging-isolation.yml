@@ -8,6 +8,7 @@ on:
       - "workers/edall-assistant/**"
       - "workers/extract-youtube-stream/**"
       - "workers/video-media-proxy/**"
+      - "workers/edall-offline-download-auth/**"
       - "scripts/staging-config*"
       - "wrangler*.toml"
       - "src/test/**"
@@ -43,6 +44,7 @@ jobs:
         run: |
           node --check workers/edall-assistant/index.js
           node --check workers/video-media-proxy/index.js
+          node --check workers/edall-offline-download-auth/index.mjs
           node --check scripts/staging-config.mjs
           node --check scripts/deploy-edall-assistant-staging.mjs
       - name: Test suite
@@ -51,6 +53,8 @@ jobs:
           VITE_SUPABASE_URL: "https://c--4d956767-2768-416c-981b-79ff624686eb-prod.lovable.cloud"
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_only
         run: npm test -- --reporter=verbose
+      - name: Run offline authorization Worker tests
+        run: node --test workers/edall-offline-download-auth/index.test.mjs
       - name: Build using non-secret Staging fixture
         env:
           VITE_SUPABASE_PROJECT_ID: "atpltvpwfammcnxcpvop"
