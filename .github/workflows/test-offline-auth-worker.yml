@@ -1,0 +1,29 @@
+name: Test offline-download authorization Worker
+
+on:
+  pull_request:
+    paths:
+      - "workers/edall-offline-download-auth/**"
+      - "wrangler.offline-auth.toml"
+      - ".github/workflows/test-offline-auth-worker.yml"
+  push:
+    branches: [main]
+    paths:
+      - "workers/edall-offline-download-auth/**"
+      - "wrangler.offline-auth.toml"
+      - ".github/workflows/test-offline-auth-worker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run authorization Worker tests
+        run: node --test workers/edall-offline-download-auth/index.test.mjs
