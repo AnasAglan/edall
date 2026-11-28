@@ -7,6 +7,8 @@ on:
       - "wrangler.offline-auth.toml"
       - ".github/workflows/test-offline-auth-worker.yml"
       - ".github/workflows/deploy-offline-download-staging.yml"
+      - ".github/workflows/deploy-offline-auth-worker-staging.yml"
+      - ".github/workflows/validate-staging-isolation.yml"
   push:
     branches: [main]
     paths:
