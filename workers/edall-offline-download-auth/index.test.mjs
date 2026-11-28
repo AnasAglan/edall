@@ -1,0 +1,115 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleOfflineAuthorization, extractAuthorizedYouTubeId } from "./index.mjs";
+
+const USER_ID = "11111111-1111-4111-8111-111111111111";
+const COURSE_ID = "22222222-2222-4222-8222-222222222222";
+const LESSON_ID = "33333333-3333-4333-8333-333333333333";
+const VIDEO_ID = "dQw4w9WgXcQ";
+const env = {
+  SUPABASE_URL: "https://c--staging.lovable.cloud",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_public_test_key",
+  EDALL_ALLOWED_ORIGINS: "https://id-preview--staging.lovable.app"
+};
+
+function response(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
+test("only the exact configured browser origins pass CORS", async () => {
+  let called = false;
+  const result = await handleOfflineAuthorization(new Request("https://worker.test", {
+    method: "POST",
+    headers: {
+      Origin: "https://attacker.example",
+      Authorization: "Bearer " + "x".repeat(64),
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ course_id: COURSE_ID, lesson_id: LESSON_ID, video_id: VIDEO_ID })
+  }), env, async () => { called = true; return response({}); });
+  assert.equal(result.status, 403);
+  assert.equal(called, false);
+});
+
+test("native requests without Origin still require a valid user JWT", async () => {
+  const result = await handleOfflineAuthorization(new Request("https://worker.test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ course_id: COURSE_ID, lesson_id: LESSON_ID, video_id: VIDEO_ID })
+  }), env, async () => response({}));
+  assert.equal(result.status, 401);
+});
+
+test("authorization verifies the caller and checks lesson plus exact attached video using the caller JWT", async () => {
+  const requests = [];
+  const fakeFetch = async (input, init) => {
+    const url = new URL(String(input));
+    requests.push({ url, headers: new Headers(init?.headers) });
+    if (url.pathname === "/auth/v1/user") return response({ id: USER_ID });
+    if (url.pathname === "/rest/v1/lessons") return response([{ id: LESSON_ID, course_id: COURSE_ID }]);
+    if (url.pathname === "/rest/v1/lesson_videos") return response([{ video_url: "https://youtu.be/" + VIDEO_ID }]);
+    return response({ error: "unexpected endpoint" }, 404);
+  };
+  const result = await handleOfflineAuthorization(new Request("https://worker.test", {
+    method: "POST",
+    headers: {
+      Origin: "https://id-preview--staging.lovable.app",
+      Authorization: "Bearer " + "x".repeat(64),
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ course_id: COURSE_ID, lesson_id: LESSON_ID, video_id: VIDEO_ID })
+  }), env, fakeFetch);
+  const body = await result.json();
+  assert.equal(result.status, 200);
+  assert.equal(body.authorized, true);
+  assert.equal(body.user_id, USER_ID);
+  assert.equal(body.course_id, COURSE_ID);
+  assert.equal(body.lesson_id, LESSON_ID);
+  assert.equal(body.video_id, VIDEO_ID);
+  assert.equal(requests.length, 3);
+  for (const request of requests) {
+    assert.equal(request.headers.get("Authorization"), "Bearer " + "x".repeat(64));
+    assert.equal(request.headers.get("apikey"), env.SUPABASE_PUBLISHABLE_KEY);
+  }
+});
+
+test("a video not attached to the requested lesson is denied", async () => {
+  const fakeFetch = async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/auth/v1/user") return response({ id: USER_ID });
+    if (url.pathname === "/rest/v1/lessons") return response([{ id: LESSON_ID, course_id: COURSE_ID }]);
+    if (url.pathname === "/rest/v1/lesson_videos") return response([{ video_url: "https://youtu.be/AAAAAAAAAAA" }]);
+    return response({}, 404);
+  };
+  const result = await handleOfflineAuthorization(new Request("https://worker.test", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + "x".repeat(64),
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ course_id: COURSE_ID, lesson_id: LESSON_ID, video_id: VIDEO_ID })
+  }), env, fakeFetch);
+  assert.equal(result.status, 403);
+});
+
+test("YouTube ID extraction accepts only HTTPS YouTube URLs", () => {
+  assert.equal(extractAuthorizedYouTubeId("https://youtu.be/" + VIDEO_ID), VIDEO_ID);
+  assert.equal(extractAuthorizedYouTubeId("https://www.youtube.com/embed/" + VIDEO_ID), VIDEO_ID);
+  assert.equal(extractAuthorizedYouTubeId("http://youtu.be/" + VIDEO_ID), null);
+  assert.equal(extractAuthorizedYouTubeId("https://youtube.com.evil.example/watch?v=" + VIDEO_ID), null);
+  assert.equal(extractAuthorizedYouTubeId("https://example.com/watch?v=" + VIDEO_ID), null);
+});
+
+test("method and malformed bodies fail closed", async () => {
+  const get = await handleOfflineAuthorization(new Request("https://worker.test"), env);
+  assert.equal(get.status, 405);
+  const malformed = await handleOfflineAuthorization(new Request("https://worker.test", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + "x".repeat(64), "Content-Type": "application/json" },
+    body: "{"
+  }), env);
+  assert.equal(malformed.status, 400);
+});

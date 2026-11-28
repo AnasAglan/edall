@@ -1,0 +1,18 @@
+name = "edall-offline-download-auth"
+main = "workers/edall-offline-download-auth/index.mjs"
+compatibility_date = "2026-11-28"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+SUPABASE_URL = "https://iuaddjoofgrirzslzqfy.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1YWRkam9vZmdyaXJ6c2x6cWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5ODczMjcsImV4cCI6MjA4OTU2MzMyN30.bkMuslyDuH4lkIWhwVoGdTqr_lgM9HMKdo57yj4xT5M"
+EDALL_ALLOWED_ORIGINS = "https://edall.lovable.app,https://id-preview--41c4997e-3169-4ff8-bf15-3da064df3594.lovable.app"
+
+[env.staging]
+name = "edall-offline-download-auth-staging"
+
+[env.staging.vars]
+SUPABASE_URL = "https://c--4d956767-2768-416c-981b-79ff624686eb-prod.lovable.cloud"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_C2f9YmdRLAwVjMy8ows3oQ_lGHtXN1o"
+EDALL_ALLOWED_ORIGINS = "https://id-preview--c65d2fd9-1c85-479f-9347-d54b6341e6a7.lovable.app"
