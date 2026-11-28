@@ -30,3 +30,19 @@ jobs:
           node-version: 20
       - name: Run authorization Worker tests
         run: node --test workers/edall-offline-download-auth/index.test.mjs
+      - name: Smoke test deployed Staging Worker origin isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="https://edall-offline-download-auth-staging.anasaglan2011.workers.dev"
+          staging_origin="https://id-preview--c65d2fd9-1c85-479f-9347-d54b6341e6a7.lovable.app"
+          production_origin="https://edall.lovable.app"
+
+          staging_status="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" --request OPTIONS "$endpoint/" -H "Origin: $staging_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,apikey,content-type")"
+          production_status="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" --request OPTIONS "$endpoint/" -H "Origin: $production_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,apikey,content-type")"
+          unauthenticated_status="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" "$endpoint/")"
+
+          echo "Staging preflight=$staging_status Production preflight=$production_status unauthenticated GET=$unauthenticated_status"
+          [[ "$staging_status" == "204" ]]
+          [[ "$production_status" == "403" ]]
+          [[ "$unauthenticated_status" == "405" ]]
