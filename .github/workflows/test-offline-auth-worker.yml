@@ -6,6 +6,7 @@ on:
       - "workers/edall-offline-download-auth/**"
       - "wrangler.offline-auth.toml"
       - ".github/workflows/test-offline-auth-worker.yml"
+      - ".github/workflows/deploy-offline-download-staging.yml"
   push:
     branches: [main]
     paths:
