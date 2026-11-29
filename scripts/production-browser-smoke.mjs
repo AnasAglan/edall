@@ -27,13 +27,16 @@ function inspectInlineScripts(html) {
       new Script(body, { filename: `Production inline script #${index + 1}` });
     } catch (error) {
       const lines = body.split("\n");
-      const line = Number(error.lineNumber || 0);
+      const stack = String(error.stack || "");
+      const stackLine = stack.match(new RegExp("Production inline script #" + (index + 1) + ":(\\\\d+)"));
+      const line = Number(stackLine?.[1] || error.lineNumber || 0);
       failures.push({
         scriptIndex: index + 1,
         type,
         message: error.message,
         line,
-        sourceLine: line > 0 ? lines[line - 1]?.slice(0, 240) : null
+        sourceLine: line > 0 ? lines[line - 1]?.slice(0, 240) : null,
+        stack: stack.split("\\n").slice(0, 4).join("\\n")
       });
     }
   });
