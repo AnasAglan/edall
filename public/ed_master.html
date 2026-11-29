@@ -4843,7 +4843,7 @@ window.triggerModalClose = function() {
                 // can find every course even before the visitor scrolls the homepage.
                 const isGuest = !currentUser;
                 const isAdminUser = !!(currentUser && currentUser.roles && currentUser.roles.includes('admin'));
-                const profilesPromise = (isAdminUser
+                const profilesPromise = Promise.resolve(isAdminUser
                     ? loadAdminUserDirectory().then(data => ({ data, error: null }))
                     : sb.rpc('get_course_creators_public'))
                     .catch(error => ({ data: [], error }));
@@ -4854,7 +4854,7 @@ window.triggerModalClose = function() {
                 ] = await Promise.all([
                     loadAllCourseMetadata(),
                     profilesPromise,
-                    isGuest ? Promise.resolve({ data: [], error: null }) : sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50).catch(error => ({ data: [], error }))
+                    isGuest ? Promise.resolve({ data: [], error: null }) : Promise.resolve(sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)).catch(error => ({ data: [], error }))
                 ]);
                 if (profilesResult.error) {
                     console.warn('Could not load public course creators; continuing with the available course catalogue:', profilesResult.error.message || profilesResult.error);
