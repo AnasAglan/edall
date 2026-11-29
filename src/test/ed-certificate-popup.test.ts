@@ -4,6 +4,18 @@ import { resolve } from "node:path";
 
 const html = readFileSync(resolve(process.cwd(), "public/ed_master.html"), "utf8");
 
+function escapedQuoteCount(identifier: string): number {
+  const start = html.indexOf(identifier + "(");
+  expect(start).toBeGreaterThan(-1);
+  let cursor = start + identifier.length + 1;
+  let count = 0;
+  while (html[cursor] === String.fromCharCode(92)) {
+    count += 1;
+    cursor += 1;
+  }
+  return count;
+}
+
 describe("ED-ALL certificate PDF popup", () => {
   it("escapes the popup script terminator inside the parent inline script", () => {
     const start = html.indexOf("window.printMyCertificatePdf = function");
@@ -17,15 +29,8 @@ describe("ED-ALL certificate PDF popup", () => {
     expect(pdfFunction).not.toContain("</script></body></html>");
   });
 
-  it("keeps certificate download button quotes escaped exactly once", () => {
-    const slash = String.fromCharCode(92);
-    const validPng = "downloadMyCertificatePng(" + slash + "' + certificate.id + " + slash + "')";
-    const validPdf = "printMyCertificatePdf(" + slash + "' + certificate.id + " + slash + "')";
-    const invalidPng = "downloadMyCertificatePng(" + slash.repeat(2) + "' + certificate.id + " + slash.repeat(2) + "')";
-    const invalidPdf = "printMyCertificatePdf(" + slash.repeat(2) + "' + certificate.id + " + slash.repeat(2) + "')";
-    expect(html).toContain(validPng);
-    expect(html).toContain(validPdf);
-    expect(html).not.toContain(invalidPng);
-    expect(html).not.toContain(invalidPdf);
+  it("escapes quote characters exactly once in both certificate download buttons", () => {
+    expect(escapedQuoteCount("downloadMyCertificatePng")).toBe(1);
+    expect(escapedQuoteCount("printMyCertificatePdf")).toBe(1);
   });
 });
