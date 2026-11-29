@@ -1,0 +1,49 @@
+name: Production site and public course catalogue smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/ed_master.html"
+      - "public/sw.js"
+      - "scripts/production-site-smoke.mjs"
+      - ".github/workflows/production-site-smoke.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/production-site-smoke.mjs"
+      - ".github/workflows/production-site-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edall-production-site-smoke
+  cancel-in-progress: false
+
+jobs:
+  validate-script:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate smoke script syntax
+        run: node --check scripts/production-site-smoke.mjs
+
+  smoke:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate smoke script syntax
+        run: node --check scripts/production-site-smoke.mjs
+      - name: Verify the deployed site, generated config and public course catalogue
+        run: node scripts/production-site-smoke.mjs
