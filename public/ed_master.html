@@ -4645,22 +4645,35 @@ window.triggerModalClose = function() {
                 if (sessionError) throw sessionError;
 
                 if (session?.user) {
-                    await loadCurrentUserFromSupabase(session.user);
-                    clearPendingSignupVerification(session.user.email);
-                    if (currentUser?.banned) {
-                        await sb.auth.signOut();
+                    try {
+                        await loadCurrentUserFromSupabase(session.user);
+                    } catch (accountError) {
+                        if (accountError?.code !== 'account_profile_missing') throw accountError;
+                        // Keep the public platform available, but fail closed on privileges
+                        // until this account's missing profile row is repaired by a trusted path.
                         currentUser = null;
                         _activeAuthUserId = null;
                         _syncUser();
-                        if (loadingOverlay) loadingOverlay.style.display = 'none';
-                        _initDone = true;
-                        flushPendingAuthState();
-                        updateUI();
-                        showToast(currentLanguage === 'ar' ? 'تم حظر حسابك. تواصل مع الإدارة.' : 'Your account has been blocked.', 'error');
-                        return;
+                        window.ED_ACCOUNT_PROFILE_REPAIR_REQUIRED = true;
+                        console.warn('ED-ALL is loading the public catalogue because this account has no profile row.');
                     }
-                    _activeAuthUserId = session.user.id;
-                    await ensureAdminMfaForCurrentSession();
+                    if (currentUser) {
+                        clearPendingSignupVerification(session.user.email);
+                        if (currentUser.banned) {
+                            await sb.auth.signOut();
+                            currentUser = null;
+                            _activeAuthUserId = null;
+                            _syncUser();
+                            if (loadingOverlay) loadingOverlay.style.display = 'none';
+                            _initDone = true;
+                            flushPendingAuthState();
+                            updateUI();
+                            showToast(currentLanguage === 'ar' ? 'تم حظر حسابك. تواصل مع الإدارة.' : 'Your account has been blocked.', 'error');
+                            return;
+                        }
+                        _activeAuthUserId = session.user.id;
+                        await ensureAdminMfaForCurrentSession();
+                    }
                 } else {
                     currentUser = null;
                     _activeAuthUserId = null;
@@ -4684,6 +4697,12 @@ window.triggerModalClose = function() {
                 updateUI();
                 document.getElementById('yr').textContent = new Date().getFullYear();
                 initializeLanguage();
+                if (window.ED_ACCOUNT_PROFILE_REPAIR_REQUIRED) {
+                    showToast(currentLanguage === 'ar'
+                        ? 'تم تحميل الكورسات العامة، لكن ملف حسابك غير مكتمل. لم نمنح أي صلاحيات تلقائياً؛ يلزم إصلاح الحساب من الإدارة.'
+                        : 'The public course catalogue is available, but your account profile is incomplete. No privileges were assigned automatically; an administrator must repair the account.',
+                        'warning');
+                }
                 
                 if (loadingOverlay) loadingOverlay.style.display = 'none';
                 _initDone = true;
@@ -4730,54 +4749,38 @@ window.triggerModalClose = function() {
             };
 
             const { profile, roles } = await readAccount();
+            if (!profile) {
+                throw Object.assign(
+                    new Error('Your session is valid, but your account profile or role is not ready. Refresh or contact an administrator.'),
+                    { code: 'account_profile_missing' }
+                );
+            }
             if (roles.length === 0) {
                 throw Object.assign(
                     new Error('Your session is valid, but your account role is not ready. Refresh or contact an administrator.'),
-                    { code: 'account_setup_failed' }
+                    { code: 'account_role_missing' }
                 );
-            }
-
-            // A valid Auth account with a server-assigned role remains usable if an older
-            // account is missing its profile row. Never synthesize or guess roles: they
-            // always come from user_roles, and administrator MFA is still enforced later.
-            const profileData = profile || {
-                name: authUser.user_metadata?.name || authUser.email,
-                phone: null,
-                avatar_url: null,
-                bio: null,
-                banned: false,
-                public_id: null,
-                joined_at: authUser.created_at || null
-            };
-            if (!profile) {
-                window.ED_ACCOUNT_PROFILE_REPAIR_REQUIRED = true;
-                console.warn('ED-ALL account profile row is missing; using the authenticated identity and existing database roles until repaired.');
             }
 
             currentUser = {
                 id: authUser.id,
                 email: authUser.email,
-                name: profileData.name || authUser.user_metadata?.name || authUser.email,
-                phone: profileData.phone || null,
-                avatar_url: profileData.avatar_url || null,
-                bio: profileData.bio || null,
-                banned: !!profileData.banned,
-                public_id: profileData.public_id || null,
+                name: profile.name || authUser.user_metadata?.name || authUser.email,
+                phone: profile.phone || null,
+                avatar_url: profile.avatar_url || null,
+                bio: profile.bio || null,
+                banned: !!profile.banned,
+                public_id: profile.public_id || null,
                 roles: roles.map(r => r.role),
-                profile_state: profile ? 'ready' : 'missing',
-                role_state: 'ready',
                 lastActive: Date.now(),
-                joined: profileData.joined_at ? new Date(profileData.joined_at).getTime() : Date.now()
+                joined: profile.joined_at ? new Date(profile.joined_at).getTime() : Date.now()
             };
             _activeAuthUserId = authUser.id;
             _syncUser();
 
-            // Do not issue an update when the profile row is absent. A missing profile is
-            // flagged for a later, trusted repair instead of writing partial account data.
-            if (profile) {
-                sb.from('profiles').update({ last_active: new Date().toISOString() }).eq('id', authUser.id)
-                    .then(({ error }) => { if (error) console.warn('Could not update last_active:', error.message); });
-            }
+            // This ancillary update must never decide whether sign-in succeeds.
+            sb.from('profiles').update({ last_active: new Date().toISOString() }).eq('id', authUser.id)
+                .then(({ error }) => { if (error) console.warn('Could not update last_active:', error.message); });
             return currentUser;
         }
 
