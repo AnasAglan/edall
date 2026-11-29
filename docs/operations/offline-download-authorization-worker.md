@@ -35,3 +35,11 @@ POST JSON body: `course_id`, `lesson_id`, `video_id`. Required header:
 clients for parity with the Supabase Edge Function contract. The Worker validates
 the session via `/auth/v1/user`, then reads the lesson and attached video with
 the same caller JWT so the backend's RLS policies remain authoritative.
+
+## Current consumers
+
+- Windows desktop (Electron) calls the Production Worker directly with the current user's short-lived bearer token and the exact course, lesson, and video IDs. The Worker owns the Production backend URL and publishable key.
+- The Worker is separate from the public course-catalog loading path. It does not route desktop playback through Piped or Invidious; the desktop still uses yt-dlp.
+- The Android native application source is not part of this repository. The Android/NewPipe app must be updated in its own source repository before this Worker can be considered an Android integration.
+- The GitHub smoke workflow checks both environments: Production accepts only the Production origin and rejects Staging; Staging accepts only Staging and rejects Production. Unauthenticated requests remain rejected.
+
