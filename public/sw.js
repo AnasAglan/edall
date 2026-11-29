@@ -6,7 +6,7 @@
  * Auth, REST, Storage, Functions, private lesson content, signed URLs,
  * query-string pages, cross-origin resources and all media are network-only.
  */
-const CACHE_NAME = "edall-public-shell-v1";
+const CACHE_NAME = "edall-public-shell-v2";
 const PUBLIC_SHELL = [
   "/",
   "/ed_master.html",
