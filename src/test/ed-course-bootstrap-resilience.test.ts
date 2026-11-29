@@ -34,16 +34,19 @@ describe("ED-ALL public course catalogue startup resilience", () => {
   });
 
 
-  it("restores authenticated accounts with a missing profile only from their existing database roles", () => {
+  it("fails closed for an account without a profile while allowing public course browsing", () => {
     const loader = getFunction(html, "async function loadCurrentUserFromSupabase(authUser)", "async function loadAdminUserDirectory()");
+    const init = getFunction(html, "async function initializeApp()", "async function loadCurrentUserFromSupabase");
 
-    expect(loader).toContain("if (roles.length === 0)");
-    expect(loader).not.toContain("if (!profile || roles.length === 0)");
-    expect(loader).toContain("const profileData = profile ||");
+    expect(loader).toContain("code: 'account_profile_missing'");
+    expect(loader).toContain("code: 'account_role_missing'");
     expect(loader).toContain("roles: roles.map(r => r.role)");
-    expect(loader).toContain("profile_state: profile ? 'ready' : 'missing'");
-    expect(loader).not.toContain("roles: ['student']");
-    expect(loader).toContain("if (profile) {");
+    expect(loader).not.toContain("const profileData = profile ||");
+    expect(init).toContain("accountError?.code !== 'account_profile_missing'");
+    expect(init).toContain("window.ED_ACCOUNT_PROFILE_REPAIR_REQUIRED = true");
+    expect(init).toContain("currentUser = null");
+    expect(init).toContain("await loadData()");
+    expect(init).toContain("لم نمنح أي صلاحيات تلقائياً");
   });
 
   it("uses a new PWA shell cache namespace for the repaired release", () => {
