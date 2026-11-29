@@ -13,8 +13,8 @@ if (process.isMainFrame && isPlatform) {
       ipcRenderer.invoke('edall:formats', id, force === true),
     setVideoFullscreen: (enabled) =>
       ipcRenderer.invoke('edall:video-fullscreen', enabled === true),
-    downloadOffline: (id, height, courseId, lessonId, accessToken, supabaseUrl, publishableKey) =>
-      ipcRenderer.invoke('edall:download-offline', id, Number(height), courseId, lessonId, accessToken, supabaseUrl, publishableKey),
+    downloadOffline: (id, height, courseId, lessonId, accessToken) =>
+      ipcRenderer.invoke('edall:download-offline', id, Number(height), courseId, lessonId, accessToken),
     openOfflineLibrary: (userId) =>
       ipcRenderer.invoke('edall:open-offline-library', userId),
     setOfflineAccount: (userId, accessToken, supabaseUrl, publishableKey, revision) =>

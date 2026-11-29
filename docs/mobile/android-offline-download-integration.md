@@ -12,6 +12,14 @@ The authorization Edge Function uses the signed-in user's JWT and the existing S
 
 It returns only an authorization result and identifiers. It does not return an extraction URL, download a video, or bypass NewPipe.
 
+## Authorization endpoint
+
+The isolated Production Cloudflare Worker endpoint is:
+
+`https://edall-offline-download-auth.anasaglan2011.workers.dev/`
+
+Send a POST request with `Authorization: Bearer <current user access token>` and JSON fields `course_id`, `lesson_id`, and `video_id`. The Production Worker owns its Supabase URL and publishable key; the native client must not send a project URL or publishable key as authorization configuration. It validates the JWT, verifies the exact lesson and attached YouTube video using caller-scoped RLS, and returns the verified user ID only when authorized. Staging uses a separate Worker and backend. Do not call the Production endpoint from the Staging app.
+
 ## Expected Android bridge contract
 
 The web UI displays the offline controls only when the Android WebView bridge provides all of these capabilities:

@@ -3809,8 +3809,7 @@ cleanups.push(() => {
                                 throw new Error(currentLanguage === 'ar' ? 'سجّل الدخول أولاً إلى حساب ED-ALL.' : 'Sign in to your ED-ALL account first.');
                             }
                             const saved = await bridge.downloadOffline(
-                                vid, quality, courseId, lessonId, session.access_token,
-                                SUPABASE_URL, SUPABASE_ANON_KEY
+                                vid, quality, courseId, lessonId, session.access_token
                             );
                             saveOfflineButton.textContent = currentLanguage === 'ar' ? 'تم الحفظ المشفّر' : 'Encrypted and saved';
                             showToast(
