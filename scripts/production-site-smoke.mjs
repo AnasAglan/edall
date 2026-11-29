@@ -36,7 +36,7 @@ async function verifyOnce() {
   assert.ok(config, "ED_APP_CONFIG was not initialized");
   assert.equal(config.environment, "production", "The published site must use Production config");
   assert.equal(config.projectId, EXPECTED_PROJECT_ID, "Published app config points at an unexpected Supabase project");
-  assert.ok(/^https:\\/\\//.test(config.supabaseUrl), "Supabase URL must use HTTPS");
+  assert.ok(config.supabaseUrl.startsWith("https://"), "Supabase URL must use HTTPS");
   assert.ok(typeof config.supabasePublishableKey === "string" && config.supabasePublishableKey.length > 20, "Publishable key is missing");
   assert.ok(config.assistantUrl?.includes("edall-assistant.anasaglan2011.workers.dev"), "Production assistant Worker is not configured");
   assert.ok(config.extractorUrl?.includes("edall-invidious-extractor.anasaglan2011.workers.dev"), "Production extractor Worker is not configured");
