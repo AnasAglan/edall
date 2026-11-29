@@ -33,6 +33,19 @@ describe("ED-ALL public course catalogue startup resilience", () => {
     expect(loader).toContain("lesson_count: 0");
   });
 
+
+  it("restores authenticated accounts with a missing profile only from their existing database roles", () => {
+    const loader = getFunction(html, "async function loadCurrentUserFromSupabase(authUser)", "async function loadAdminUserDirectory()");
+
+    expect(loader).toContain("if (roles.length === 0)");
+    expect(loader).not.toContain("if (!profile || roles.length === 0)");
+    expect(loader).toContain("const profileData = profile ||");
+    expect(loader).toContain("roles: roles.map(r => r.role)");
+    expect(loader).toContain("profile_state: profile ? 'ready' : 'missing'");
+    expect(loader).not.toContain("roles: ['student']");
+    expect(loader).toContain("if (profile) {");
+  });
+
   it("uses a new PWA shell cache namespace for the repaired release", () => {
     expect(serviceWorker).toContain('const CACHE_NAME = "edall-public-shell-v2"');
   });
