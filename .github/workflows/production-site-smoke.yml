@@ -7,11 +7,13 @@ on:
       - "public/ed_master.html"
       - "public/sw.js"
       - "scripts/production-site-smoke.mjs"
+      - "scripts/production-browser-smoke.mjs"
       - ".github/workflows/production-site-smoke.yml"
   pull_request:
     branches: [main]
     paths:
       - "scripts/production-site-smoke.mjs"
+      - "scripts/production-browser-smoke.mjs"
       - ".github/workflows/production-site-smoke.yml"
   workflow_dispatch:
 
@@ -23,6 +25,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+
+  browser-smoke:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and browser dependencies
+        run: |
+          npm install --no-audit --no-fund --no-package-lock
+          npx playwright install --with-deps chromium
+      - name: Verify the live browser renders the public course catalogue
+        run: node scripts/production-browser-smoke.mjs
   validate-script:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -32,7 +50,9 @@ jobs:
         with:
           node-version: "22"
       - name: Validate smoke script syntax
-        run: node --check scripts/production-site-smoke.mjs
+        run: |
+          node --check scripts/production-site-smoke.mjs
+          node --check scripts/production-browser-smoke.mjs
 
   smoke:
     if: github.event_name != 'pull_request'
