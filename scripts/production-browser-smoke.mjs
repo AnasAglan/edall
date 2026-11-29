@@ -1,20 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
 import { chromium } from "@playwright/test";
 
 const SITE = process.env.EDALL_PRODUCTION_URL || "https://edall.lovable.app";
-const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({
-  viewport: { width: 1440, height: 1000 },
-  serviceWorkers: "block"
-});
-const pageErrors = [];
-const consoleErrors = [];
-page.on("pageerror", error => pageErrors.push({ message: error.message, stack: error.stack || "" }));
-page.on("console", message => {
-  if (message.type() === "error") consoleErrors.push({ text: message.text(), location: message.location() });
-});
-
 function inspectInlineScripts(html) {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
   const failures = [];
@@ -42,6 +31,29 @@ function inspectInlineScripts(html) {
   });
   return { inlineScriptCount: scripts.length, failures };
 }
+
+if (process.env.EDALL_INLINE_ONLY === "1") {
+  const localHtml = readFileSync(new URL("../public/ed_master.html", import.meta.url), "utf8");
+  const syntax = inspectInlineScripts(localHtml);
+  if (syntax.failures.length) {
+    console.error("Repository inline script syntax failures: " + JSON.stringify(syntax.failures));
+    process.exit(1);
+  }
+  console.log("Repository inline script syntax passed: " + syntax.inlineScriptCount + " inline blocks");
+  process.exit(0);
+}
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 1000 },
+  serviceWorkers: "block"
+});
+const pageErrors = [];
+const consoleErrors = [];
+page.on("pageerror", error => pageErrors.push({ message: error.message, stack: error.stack || "" }));
+page.on("console", message => {
+  if (message.type() === "error") consoleErrors.push({ text: message.text(), location: message.location() });
+});
 
 try {
   const sourceResponse = await page.request.get(new URL("/ed_master.html", SITE).toString());
