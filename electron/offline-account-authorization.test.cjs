@@ -59,7 +59,13 @@ test('Windows offline downloads use the deployed authorization Worker, not the l
   assert.ok(main.includes("Authorization: 'Bearer ' + accessToken"));
   assert.equal(main.includes('/functions/v1/authorize-offline-download'), false);
   assert.equal(preload.includes('downloadOffline: (id, height, courseId, lessonId, accessToken, supabaseUrl'), false);
-  assert.equal(main.includes("apikey: publishableKey"), false);
+  const start = main.indexOf("async function authorizeOfflineDownload(");
+  const end = main.indexOf("async function verifyOfflineAccountSession(", start);
+  assert.ok(start >= 0 && end > start);
+  const authorize = main.slice(start, end);
+  assert.equal(authorize.includes("apikey:"), false);
+  assert.ok(main.includes("apikey: publishableKey")); // Used only for the separate Supabase Auth account-identity check.
+
 });
 
 test('offline list, delete and playback are restricted to the manifest owner', () => {
