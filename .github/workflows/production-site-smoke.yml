@@ -53,6 +53,7 @@ jobs:
         run: |
           node --check scripts/production-site-smoke.mjs
           node --check scripts/production-browser-smoke.mjs
+          EDALL_INLINE_ONLY=1 node scripts/production-browser-smoke.mjs
 
   smoke:
     if: github.event_name != 'pull_request'
