@@ -28,7 +28,7 @@ function inspectInlineScripts(html) {
     } catch (error) {
       const lines = body.split("\n");
       const stack = String(error.stack || "");
-      const stackLine = stack.match(new RegExp("Production inline script #" + (index + 1) + ":(\d+)"));
+      const stackLine = stack.match(new RegExp("Production inline script #" + (index + 1) + ":(\\d+)"));
       const line = Number(stackLine?.[1] || error.lineNumber || 0);
       failures.push({
         scriptIndex: index + 1,
