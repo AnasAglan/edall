@@ -18,9 +18,13 @@ describe("ED-ALL certificate PDF popup", () => {
   });
 
   it("keeps certificate download button quotes escaped exactly once", () => {
-    expect(html).toContain(String.raw`downloadMyCertificatePng(\\' + certificate.id + '\\')`);
-    expect(html).toContain(String.raw`printMyCertificatePdf(\\' + certificate.id + '\\')`);
-    expect(html).not.toContain(String.raw`downloadMyCertificatePng(\\\\' + certificate.id + '\\\\')`);
-    expect(html).not.toContain(String.raw`printMyCertificatePdf(\\\\' + certificate.id + '\\\\')`);
+    const validPng = "downloadMyCertificatePng(\\' + certificate.id + '\\')";
+    const validPdf = "printMyCertificatePdf(\\' + certificate.id + '\\')";
+    const invalidPng = "downloadMyCertificatePng(\\\\' + certificate.id + '\\\\')";
+    const invalidPdf = "printMyCertificatePdf(\\\\' + certificate.id + '\\\\')";
+    expect(html).toContain(validPng);
+    expect(html).toContain(validPdf);
+    expect(html).not.toContain(invalidPng);
+    expect(html).not.toContain(invalidPdf);
   });
 });
