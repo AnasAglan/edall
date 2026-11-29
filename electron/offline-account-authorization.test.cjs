@@ -51,6 +51,17 @@ test('each Windows download sends the exact course, lesson, video and current se
   assert.ok(main.includes('video_id: videoId'));
 });
 
+
+test('Windows offline downloads use the deployed authorization Worker, not the legacy Edge Function', () => {
+  assert.ok(main.includes("const OFFLINE_AUTH_WORKER_URL = 'https://edall-offline-download-auth.anasaglan2011.workers.dev/'"));
+  assert.ok(main.includes("fetch(OFFLINE_AUTH_WORKER_URL"));
+  assert.ok(main.includes("Origin: ORIGIN"));
+  assert.ok(main.includes("Authorization: 'Bearer ' + accessToken"));
+  assert.equal(main.includes('/functions/v1/authorize-offline-download'), false);
+  assert.equal(preload.includes('downloadOffline: (id, height, courseId, lessonId, accessToken, supabaseUrl'), false);
+  assert.equal(main.includes("apikey: publishableKey"), false);
+});
+
 test('offline list, delete and playback are restricted to the manifest owner', () => {
   assert.ok(library.includes('manifest.version !== 2'));
   assert.ok(library.includes('manifest.userId === userId'));
