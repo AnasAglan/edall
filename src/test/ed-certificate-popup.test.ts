@@ -5,9 +5,10 @@ import { resolve } from "node:path";
 const html = readFileSync(resolve(process.cwd(), "public/ed_master.html"), "utf8");
 
 function escapedQuoteCount(identifier: string): number {
-  const start = html.indexOf(identifier + "(");
+  const needle = 'onclick="' + identifier + "(";
+  const start = html.indexOf(needle);
   expect(start).toBeGreaterThan(-1);
-  let cursor = start + identifier.length + 1;
+  let cursor = start + needle.length;
   let count = 0;
   while (html[cursor] === String.fromCharCode(92)) {
     count += 1;
