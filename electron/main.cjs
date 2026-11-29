@@ -8,6 +8,7 @@ const { fileURLToPath } = require('node:url');
 const { OfflineLibrary } = require('./offline-library.cjs');
 const { assertSafeStorageAvailable } = require('./safe-storage-adapter.cjs');
 const ORIGIN = 'https://edall.lovable.app';
+const OFFLINE_AUTH_WORKER_URL = 'https://edall-offline-download-auth.anasaglan2011.workers.dev/';
 const HOME = ORIGIN + '/ed_master.html';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const streams = new Map(), jobs = new Map(), cache = new Map();
@@ -61,7 +62,7 @@ function getRegisteredStream(raw) {
   if (!stream || stream.expire < Date.now()) throw new Error('The media source expired; reopen the lesson and try again.');
   return stream;
 }
-async function authorizeOfflineDownload({ courseId, lessonId, videoId, accessToken, supabaseUrl, publishableKey }) {
+async function authorizeOfflineDownload({ courseId, lessonId, videoId, accessToken }) {
   if (!UUID_PATTERN.test(String(courseId || '')) || !UUID_PATTERN.test(String(lessonId || ''))) {
     throw new Error('A valid course and lesson are required for offline authorization.');
   }
@@ -71,40 +72,18 @@ async function authorizeOfflineDownload({ courseId, lessonId, videoId, accessTok
   if (typeof accessToken !== 'string' || accessToken.length < 40 || accessToken.length > 8192) {
     throw new Error('Sign in to ED-ALL before saving this lesson.');
   }
-  if (typeof publishableKey !== 'string' || !publishableKey.trim() || publishableKey.length > 2048) {
-    throw new Error('The platform public backend key is unavailable.');
-  }
-  // Never accept a privileged service-role key from the renderer.
-  if (publishableKey.split('.').length === 3) {
-    try {
-      const payload = JSON.parse(Buffer.from(publishableKey.split('.')[1], 'base64url').toString('utf8'));
-      if (payload.role === 'service_role') throw new Error('Privileged backend keys are not accepted.');
-    } catch (error) {
-      if (error && error.message === 'Privileged backend keys are not accepted.') throw error;
-    }
-  }
-  let backend;
-  try { backend = new URL(String(supabaseUrl || '')); }
-  catch { throw new Error('The platform backend URL is invalid.'); }
-  const host = backend.hostname.toLowerCase();
-  if (
-    backend.protocol !== 'https:' ||
-    backend.username || backend.password ||
-    !(host.endsWith('.supabase.co') || host.endsWith('.lovable.cloud')) ||
-    backend.search || backend.hash
-  ) throw new Error('The platform backend URL is not an approved HTTPS Supabase endpoint.');
 
-  const endpoint = new URL('/functions/v1/authorize-offline-download', backend.origin);
+  // The production Worker owns the backend URL and publishable key. The renderer
+  // supplies only the caller's short-lived JWT and exact lesson/video identifiers.
   let response;
   try {
-    response = await fetch(endpoint, {
+    response = await fetch(OFFLINE_AUTH_WORKER_URL, {
       method: 'POST',
       redirect: 'error',
       cache: 'no-store',
       signal: AbortSignal.timeout(30000),
       headers: {
         Authorization: 'Bearer ' + accessToken,
-        apikey: publishableKey,
         Origin: ORIGIN,
         Accept: 'application/json',
         'Content-Type': 'application/json'
@@ -116,7 +95,7 @@ async function authorizeOfflineDownload({ courseId, lessonId, videoId, accessTok
       })
     });
   } catch {
-    throw new Error('Could not contact ED-ALL to authorize this offline download.');
+    throw new Error('Could not contact ED-ALL offline authorization Worker.');
   }
 
   const result = await response.json().catch(() => null);
@@ -174,7 +153,7 @@ async function verifyOfflineAccountSession({ userId, accessToken, supabaseUrl, p
   return userId;
 }
 
-async function downloadOfflineVideo(id, height, courseId, lessonId, accessToken, supabaseUrl, publishableKey) {
+async function downloadOfflineVideo(id, height, courseId, lessonId, accessToken) {
   if (process.platform !== 'win32') {
     throw new Error('Encrypted offline downloads are currently supported on Windows only.');
   }
@@ -183,7 +162,7 @@ async function downloadOfflineVideo(id, height, courseId, lessonId, accessToken,
   if (!/^[a-zA-Z0-9_-]{11}$/.test(String(id))) throw new Error('Invalid video ID.');
   // Server entitlement is checked before any media extraction or download begins.
   const userId = await authorizeOfflineDownload({
-    courseId, lessonId, videoId: String(id), accessToken, supabaseUrl, publishableKey
+    courseId, lessonId, videoId: String(id), accessToken
   });
   const bundle = await extract(String(id), false);
   const selected = bundle.videos.find(item => item.h === Number(height));
@@ -354,9 +333,9 @@ Menu.setApplicationMenu(editMenu);
     if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) throw new Error('Access denied');
     return extract(id, force === true);
   });
-  ipcMain.handle('edall:download-offline', async (event, id, height, courseId, lessonId, accessToken, supabaseUrl, publishableKey) => {
+  ipcMain.handle('edall:download-offline', async (event, id, height, courseId, lessonId, accessToken) => {
     assertMainFrame(event);
-    return downloadOfflineVideo(id, height, courseId, lessonId, accessToken, supabaseUrl, publishableKey);
+    return downloadOfflineVideo(id, height, courseId, lessonId, accessToken);
   });
   ipcMain.handle('edall:list-offline', async event => {
     assertMainFrame(event, true);
