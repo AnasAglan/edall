@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
-import { chromium } from "@playwright/test";
 
 const SITE = process.env.EDALL_PRODUCTION_URL || "https://edall.lovable.app";
 function inspectInlineScripts(html) {
@@ -43,6 +42,7 @@ if (process.env.EDALL_INLINE_ONLY === "1") {
   process.exit(0);
 }
 
+const { chromium } = await import("@playwright/test");
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({
   viewport: { width: 1440, height: 1000 },
