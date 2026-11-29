@@ -2377,7 +2377,7 @@ word-spacing: normal !important;
         <div class="loading-spinner"></div>
     </div>
 
-    <script src="/ed-app-config.js?v=20261118-1"></script>
+    <script src="/ed-app-config.js?v=20261129-2"></script>
     <script>
         // The same HTML is used by the original Production project and its isolated Staging remix.
         // Vite emits only the matching approved backend + Worker endpoints from that project's .env.
@@ -4645,22 +4645,35 @@ window.triggerModalClose = function() {
                 if (sessionError) throw sessionError;
 
                 if (session?.user) {
-                    await loadCurrentUserFromSupabase(session.user);
-                    clearPendingSignupVerification(session.user.email);
-                    if (currentUser?.banned) {
-                        await sb.auth.signOut();
+                    try {
+                        await loadCurrentUserFromSupabase(session.user);
+                    } catch (accountError) {
+                        if (accountError?.code !== 'account_profile_missing') throw accountError;
+                        // Keep the public platform available, but fail closed on privileges
+                        // until this account's missing profile row is repaired by a trusted path.
                         currentUser = null;
                         _activeAuthUserId = null;
                         _syncUser();
-                        if (loadingOverlay) loadingOverlay.style.display = 'none';
-                        _initDone = true;
-                        flushPendingAuthState();
-                        updateUI();
-                        showToast(currentLanguage === 'ar' ? 'تم حظر حسابك. تواصل مع الإدارة.' : 'Your account has been blocked.', 'error');
-                        return;
+                        window.ED_ACCOUNT_PROFILE_REPAIR_REQUIRED = true;
+                        console.warn('ED-ALL is loading the public catalogue because this account has no profile row.');
                     }
-                    _activeAuthUserId = session.user.id;
-                    await ensureAdminMfaForCurrentSession();
+                    if (currentUser) {
+                        clearPendingSignupVerification(session.user.email);
+                        if (currentUser.banned) {
+                            await sb.auth.signOut();
+                            currentUser = null;
+                            _activeAuthUserId = null;
+                            _syncUser();
+                            if (loadingOverlay) loadingOverlay.style.display = 'none';
+                            _initDone = true;
+                            flushPendingAuthState();
+                            updateUI();
+                            showToast(currentLanguage === 'ar' ? 'تم حظر حسابك. تواصل مع الإدارة.' : 'Your account has been blocked.', 'error');
+                            return;
+                        }
+                        _activeAuthUserId = session.user.id;
+                        await ensureAdminMfaForCurrentSession();
+                    }
                 } else {
                     currentUser = null;
                     _activeAuthUserId = null;
@@ -4684,6 +4697,12 @@ window.triggerModalClose = function() {
                 updateUI();
                 document.getElementById('yr').textContent = new Date().getFullYear();
                 initializeLanguage();
+                if (window.ED_ACCOUNT_PROFILE_REPAIR_REQUIRED) {
+                    showToast(currentLanguage === 'ar'
+                        ? 'تم تحميل الكورسات العامة، لكن ملف حسابك غير مكتمل. لم نمنح أي صلاحيات تلقائياً؛ يلزم إصلاح الحساب من الإدارة.'
+                        : 'The public course catalogue is available, but your account profile is incomplete. No privileges were assigned automatically; an administrator must repair the account.',
+                        'warning');
+                }
                 
                 if (loadingOverlay) loadingOverlay.style.display = 'none';
                 _initDone = true;
@@ -4730,10 +4749,16 @@ window.triggerModalClose = function() {
             };
 
             const { profile, roles } = await readAccount();
-            if (!profile || roles.length === 0) {
+            if (!profile) {
                 throw Object.assign(
                     new Error('Your session is valid, but your account profile or role is not ready. Refresh or contact an administrator.'),
-                    { code: 'account_setup_failed' }
+                    { code: 'account_profile_missing' }
+                );
+            }
+            if (roles.length === 0) {
+                throw Object.assign(
+                    new Error('Your session is valid, but your account role is not ready. Refresh or contact an administrator.'),
+                    { code: 'account_role_missing' }
                 );
             }
 
@@ -4787,26 +4812,52 @@ window.triggerModalClose = function() {
             let offset = 0;
             let safetyPages = 0;
 
-            while (true) {
-                const { data, error } = await sb.rpc('get_courses_sorted_by_enrollment', {
-                    _offset: offset,
-                    _limit: pageSize
-                });
-                if (error) throw error;
+            try {
+                while (true) {
+                    const { data, error } = await sb.rpc('get_courses_sorted_by_enrollment', {
+                        _offset: offset,
+                        _limit: pageSize
+                    });
+                    if (error) throw error;
 
-                const batch = Array.isArray(data) ? data : [];
-                if (batch.length === 0) break;
-                allRows.push(...batch);
-                offset += batch.length;
+                    const batch = Array.isArray(data) ? data : [];
+                    if (batch.length === 0) break;
+                    allRows.push(...batch);
+                    offset += batch.length;
 
-                if (batch.length < pageSize) break;
-                safetyPages += 1;
-                // Prevent an unexpected server-side pagination loop.
-                if (safetyPages > 10000) {
-                    throw new Error('Course pagination safety limit reached');
+                    if (batch.length < pageSize) break;
+                    safetyPages += 1;
+                    // Prevent an unexpected server-side pagination loop.
+                    if (safetyPages > 10000) {
+                        throw new Error('Course pagination safety limit reached');
+                    }
                 }
+                return allRows;
+            } catch (rankedError) {
+                // The ranked RPC is an enhancement (enrollment/lesson counts), not a
+                // requirement for displaying the public catalogue. Fall back to the
+                // same public courses table and preserve every row.
+                console.warn('Ranked course catalogue RPC failed; using public courses fallback:', rankedError);
+                const fallbackRows = [];
+                let fallbackOffset = 0;
+                while (true) {
+                    const { data, error } = await sb.from('courses')
+                        .select('id,title,description,image_url,created_by,created_at,updated_at,price')
+                        .order('created_at', { ascending: false })
+                        .range(fallbackOffset, fallbackOffset + 499);
+                    if (error) throw error;
+                    const batch = Array.isArray(data) ? data : [];
+                    fallbackRows.push(...batch);
+                    fallbackOffset += batch.length;
+                    if (batch.length < 500) break;
+                    if (fallbackOffset > 500000) throw new Error('Course fallback pagination safety limit reached');
+                }
+                return fallbackRows.map(course => ({
+                    ...course,
+                    enrollment_count: 0,
+                    lesson_count: 0
+                }));
             }
-            return allRows;
         }
 
         async function loadData() {
@@ -4817,9 +4868,10 @@ window.triggerModalClose = function() {
                 // can find every course even before the visitor scrolls the homepage.
                 const isGuest = !currentUser;
                 const isAdminUser = !!(currentUser && currentUser.roles && currentUser.roles.includes('admin'));
-                const profilesPromise = isAdminUser
+                const profilesPromise = Promise.resolve(isAdminUser
                     ? loadAdminUserDirectory().then(data => ({ data, error: null }))
-                    : sb.rpc('get_course_creators_public');
+                    : sb.rpc('get_course_creators_public'))
+                    .catch(error => ({ data: [], error }));
                 const [
                     coursesData,
                     profilesResult,
@@ -4827,9 +4879,11 @@ window.triggerModalClose = function() {
                 ] = await Promise.all([
                     loadAllCourseMetadata(),
                     profilesPromise,
-                    isGuest ? Promise.resolve({ data: [], error: null }) : sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)
+                    isGuest ? Promise.resolve({ data: [], error: null }) : Promise.resolve(sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)).catch(error => ({ data: [], error }))
                 ]);
-                if (profilesResult.error) throw profilesResult.error;
+                if (profilesResult.error) {
+                    console.warn('Could not load public course creators; continuing with the available course catalogue:', profilesResult.error.message || profilesResult.error);
+                }
                 if (notifsResult.error) {
                     console.warn('Could not load notifications:', notifsResult.error.message);
                 }

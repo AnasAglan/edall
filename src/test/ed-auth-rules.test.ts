@@ -233,7 +233,7 @@ describe("administrator MFA login enforcement", () => {
 });
 
 describe("admin user directory error handling", () => {
-  it("uses the AAL2-protected admin directory RPC instead of silently ignoring profile and role query errors", () => {
+  it("uses the AAL2-protected admin directory RPC and does not let optional directory failures hide public courses", () => {
     const directoryStart = html.indexOf("async function loadAdminUserDirectory()");
     const directoryEnd = html.indexOf("async function loadAllCourseMetadata()", directoryStart);
     const dataStart = html.indexOf("async function loadData()");
@@ -242,7 +242,9 @@ describe("admin user directory error handling", () => {
     const dataLoader = html.slice(dataStart, dataEnd);
     expect(directoryLoader).toContain("admin_list_users");
     expect(directoryLoader).toContain("result.error");
-    expect(dataLoader).toContain("if (profilesResult.error) throw profilesResult.error;");
+    expect(dataLoader).toContain("Promise.resolve(isAdminUser");
+    expect(dataLoader).toContain("Could not load public course creators");
+    expect(dataLoader).not.toContain("if (profilesResult.error) throw profilesResult.error;");
     expect(dataLoader).toContain("roles: userRoles,");
     expect(dataLoader).not.toContain("roles.length > 0 ? userRoles : ['teacher']");
   });
