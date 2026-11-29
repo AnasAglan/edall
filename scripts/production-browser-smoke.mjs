@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Script } from "node:vm";
 import { chromium } from "@playwright/test";
 
 const SITE = process.env.EDALL_PRODUCTION_URL || "https://edall.lovable.app";
@@ -8,9 +9,47 @@ const page = await browser.newPage({
   serviceWorkers: "block"
 });
 const pageErrors = [];
-page.on("pageerror", error => pageErrors.push(error.message));
+const consoleErrors = [];
+page.on("pageerror", error => pageErrors.push({ message: error.message, stack: error.stack || "" }));
+page.on("console", message => {
+  if (message.type() === "error") consoleErrors.push({ text: message.text(), location: message.location() });
+});
+
+function inspectInlineScripts(html) {
+  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+  const failures = [];
+  scripts.forEach((match, index) => {
+    const attributes = match[1] || "";
+    const body = match[2] || "";
+    const type = attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase() || "";
+    if (/\\bsrc\\s*=/.test(attributes) || type === "application/ld+json" || type === "application/json" || type === "module") return;
+    try {
+      new Script(body, { filename: `Production inline script #${index + 1}` });
+    } catch (error) {
+      const lines = body.split("\\n");
+      const line = Number(error.lineNumber || 0);
+      failures.push({
+        scriptIndex: index + 1,
+        type,
+        message: error.message,
+        line,
+        sourceLine: line > 0 ? lines[line - 1]?.slice(0, 240) : null
+      });
+    }
+  });
+  return { inlineScriptCount: scripts.length, failures };
+}
 
 try {
+  const sourceResponse = await page.request.get(new URL("/ed_master.html", SITE).toString());
+  assert.ok(sourceResponse.ok(), "Published platform source must be readable");
+  const sourceHtml = await sourceResponse.text();
+  const syntax = inspectInlineScripts(sourceHtml);
+  if (syntax.failures.length) {
+    console.error("Production inline script syntax failures: " + JSON.stringify(syntax.failures));
+    throw new Error("Production contains invalid inline JavaScript; see the script index and source line above.");
+  }
+
   const response = await page.goto(SITE, { waitUntil: "domcontentloaded", timeout: 30000 });
   assert.ok(response && response.ok(), "Production homepage must return a successful response");
   await page.waitForURL(url => url.pathname === "/ed_master.html", { timeout: 15000 });
@@ -34,7 +73,7 @@ try {
   assert.ok(result.loadingOverlayHidden, "The platform loading overlay is still visible");
   assert.deepEqual(pageErrors, [], "Production browser page raised JavaScript runtime errors");
 
-  console.log("Production browser course render passed: " + JSON.stringify(result));
+  console.log("Production browser course render passed: " + JSON.stringify({ ...result, inlineScriptCount: syntax.inlineScriptCount }));
 } catch (error) {
   const context = await page.evaluate(() => ({
     path: location.pathname,
@@ -50,7 +89,7 @@ try {
     courseCards: document.querySelectorAll("#coursesGrid .card").length,
     courseGridText: document.getElementById("coursesGrid")?.innerText?.slice(0, 1200) || ""
   })).catch(() => null);
-  console.error("Production browser diagnostic: " + JSON.stringify({ context, pageErrors }));
+  console.error("Production browser diagnostic: " + JSON.stringify({ context, pageErrors, consoleErrors }));
   throw error;
 } finally {
   await browser.close();
