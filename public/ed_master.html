@@ -11834,7 +11834,7 @@ exam.questions.forEach((question, index) => {
                 popup.document.write('<!doctype html><html lang="ar"><head><meta charset="utf-8"><title>' +
                     escapeHtml(certificate.certificate_number || 'ED-ALL certificate') +
                     '</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;padding:0}svg{width:100vw;height:100vh;display:block;object-fit:contain}</style></head><body>' +
-                    myCertificateSvg(certificate) + '<script>window.addEventListener("load",function(){window.focus();window.print();});</script></body></html>');
+                    myCertificateSvg(certificate) + '<script>window.addEventListener("load",function(){window.focus();window.print();});<\/script></body></html>');
                 popup.document.close();
             };
 
