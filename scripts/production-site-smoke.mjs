@@ -2,7 +2,7 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 
 const SITE = process.env.EDALL_PRODUCTION_URL || "https://edall.lovable.app";
-const EXPECTED_PROJECT_ID = "iuaddjoofgrirzslqfy";
+const EXPECTED_PROJECT_ID = "iuaddjoofgrirzslzqfy";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function request(url, init = {}) {
