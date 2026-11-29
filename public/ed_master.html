@@ -4730,32 +4730,54 @@ window.triggerModalClose = function() {
             };
 
             const { profile, roles } = await readAccount();
-            if (!profile || roles.length === 0) {
+            if (roles.length === 0) {
                 throw Object.assign(
-                    new Error('Your session is valid, but your account profile or role is not ready. Refresh or contact an administrator.'),
+                    new Error('Your session is valid, but your account role is not ready. Refresh or contact an administrator.'),
                     { code: 'account_setup_failed' }
                 );
+            }
+
+            // A valid Auth account with a server-assigned role remains usable if an older
+            // account is missing its profile row. Never synthesize or guess roles: they
+            // always come from user_roles, and administrator MFA is still enforced later.
+            const profileData = profile || {
+                name: authUser.user_metadata?.name || authUser.email,
+                phone: null,
+                avatar_url: null,
+                bio: null,
+                banned: false,
+                public_id: null,
+                joined_at: authUser.created_at || null
+            };
+            if (!profile) {
+                window.ED_ACCOUNT_PROFILE_REPAIR_REQUIRED = true;
+                console.warn('ED-ALL account profile row is missing; using the authenticated identity and existing database roles until repaired.');
             }
 
             currentUser = {
                 id: authUser.id,
                 email: authUser.email,
-                name: profile.name || authUser.user_metadata?.name || authUser.email,
-                phone: profile.phone || null,
-                avatar_url: profile.avatar_url || null,
-                bio: profile.bio || null,
-                banned: !!profile.banned,
-                public_id: profile.public_id || null,
+                name: profileData.name || authUser.user_metadata?.name || authUser.email,
+                phone: profileData.phone || null,
+                avatar_url: profileData.avatar_url || null,
+                bio: profileData.bio || null,
+                banned: !!profileData.banned,
+                public_id: profileData.public_id || null,
                 roles: roles.map(r => r.role),
+                profile_state: profile ? 'ready' : 'missing',
+                role_state: 'ready',
                 lastActive: Date.now(),
-                joined: profile.joined_at ? new Date(profile.joined_at).getTime() : Date.now()
+                joined: profileData.joined_at ? new Date(profileData.joined_at).getTime() : Date.now()
             };
             _activeAuthUserId = authUser.id;
             _syncUser();
 
-            // This ancillary update must never decide whether sign-in succeeds.
-            sb.from('profiles').update({ last_active: new Date().toISOString() }).eq('id', authUser.id)
-                .then(({ error }) => { if (error) console.warn('Could not update last_active:', error.message); });
+            // Do not issue an update when the profile row is absent. A missing profile is
+            // flagged for a later, trusted repair instead of writing partial account data.
+            if (profile) {
+                sb.from('profiles').update({ last_active: new Date().toISOString() }).eq('id', authUser.id)
+                    .then(({ error }) => { if (error) console.warn('Could not update last_active:', error.message); });
+            }
             return currentUser;
         }
 
