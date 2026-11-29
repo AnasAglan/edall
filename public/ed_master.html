@@ -11925,8 +11925,8 @@ exam.questions.forEach((question, index) => {
                             '<div class="edf-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">' +
                             '<a class="btn btn-outline" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + t('رابط التحقق والمشاركة','Share verification link') + '</a>' +
                             (revoked ? '' :
-                              '<button class="btn btn-accent" onclick="downloadMyCertificatePng(\\'' + certificate.id + '\\')">' + t('تنزيل PNG','Download PNG') + '</button>' +
-                              '<button class="btn btn-outline" onclick="printMyCertificatePdf(\\'' + certificate.id + '\\')">' + t('حفظ PDF','Save PDF') + '</button>') +
+                              '<button class="btn btn-accent" onclick="downloadMyCertificatePng(\'' + certificate.id + '\')">' + t('تنزيل PNG','Download PNG') + '</button>' +
+                              '<button class="btn btn-outline" onclick="printMyCertificatePdf(\'' + certificate.id + '\')">' + t('حفظ PDF','Save PDF') + '</button>') +
                             '</div></section>';
                     }).join('');
                 } catch(error) {
