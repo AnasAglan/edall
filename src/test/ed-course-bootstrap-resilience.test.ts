@@ -27,7 +27,8 @@ describe("ED-ALL public course catalogue startup resilience", () => {
     const loader = getFunction(html, "async function loadAllCourseMetadata()", "async function loadData()");
 
     expect(loader).toContain("sb.rpc('get_courses_sorted_by_enrollment'");
-    expect(loader).toContain("sb.from('courses').select(");
+    expect(loader).toContain("sb.from('courses')");
+    expect(loader).toContain(".select('id,title,description,image_url,created_by,created_at,updated_at,price')");
     expect(loader).toContain("enrollment_count: 0");
     expect(loader).toContain("lesson_count: 0");
   });
