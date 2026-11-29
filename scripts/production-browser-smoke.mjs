@@ -16,17 +16,17 @@ page.on("console", message => {
 });
 
 function inspectInlineScripts(html) {
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
   const failures = [];
   scripts.forEach((match, index) => {
     const attributes = match[1] || "";
     const body = match[2] || "";
-    const type = attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1]?.toLowerCase() || "";
-    if (/\\bsrc\\s*=/.test(attributes) || type === "application/ld+json" || type === "application/json" || type === "module") return;
+    const type = attributes.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase() || "";
+    if (/\bsrc\s*=/.test(attributes) || type === "application/ld+json" || type === "application/json" || type === "module") return;
     try {
       new Script(body, { filename: `Production inline script #${index + 1}` });
     } catch (error) {
-      const lines = body.split("\\n");
+      const lines = body.split("\n");
       const line = Number(error.lineNumber || 0);
       failures.push({
         scriptIndex: index + 1,
