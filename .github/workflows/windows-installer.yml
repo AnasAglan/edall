@@ -1,0 +1,138 @@
+name: Windows desktop installer
+
+on:
+  pull_request:
+    paths:
+      - "electron/**"
+      - "public/ed_master.html"
+      - "public/favicon.ico"
+      - ".github/workflows/windows-installer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-installer-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows-installer:
+    name: Build EdAll Windows x64 installer
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Prepare verified desktop runtime assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $root = $env:GITHUB_WORKSPACE
+          $electron = Join-Path $root "electron"
+          $bin = Join-Path $electron "bin"
+          $platform = Join-Path $electron "platform"
+          $assets = Join-Path $electron "assets"
+          New-Item -ItemType Directory -Force -Path $bin, $platform, $assets | Out-Null
+
+          $ytDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp.exe"
+          $ytDlpPath = Join-Path $bin "yt-dlp.exe"
+          Invoke-WebRequest -Uri $ytDlpUrl -OutFile $ytDlpPath
+          $ytDlpExpected = "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c"
+          $ytDlpActual = (Get-FileHash -Algorithm SHA256 -LiteralPath $ytDlpPath).Hash.ToLowerInvariant()
+          if ($ytDlpActual -ne $ytDlpExpected) {
+            throw "yt-dlp SHA-256 mismatch; refusing to package an unverified executable."
+          }
+
+          $denoVersion = "v2.9.8"
+          $denoAsset = "deno-x86_64-pc-windows-msvc.zip"
+          $denoBase = "https://github.com/denoland/deno/releases/download/$denoVersion"
+          $denoZip = Join-Path $env:RUNNER_TEMP $denoAsset
+          $denoChecksum = Join-Path $env:RUNNER_TEMP "$denoAsset.sha256sum"
+          Invoke-WebRequest -Uri "$denoBase/$denoAsset" -OutFile $denoZip
+          Invoke-WebRequest -Uri "$denoBase/$denoAsset.sha256sum" -OutFile $denoChecksum
+          $denoExpected = [regex]::Match((Get-Content -Raw -LiteralPath $denoChecksum), "[0-9a-fA-F]{64}").Value.ToLowerInvariant()
+          if (-not $denoExpected) { throw "Deno release checksum file did not contain a SHA-256 digest." }
+          $denoActual = (Get-FileHash -Algorithm SHA256 -LiteralPath $denoZip).Hash.ToLowerInvariant()
+          if ($denoActual -ne $denoExpected) {
+            throw "Deno archive SHA-256 mismatch; refusing to package an unverified executable."
+          }
+          $denoExtract = Join-Path $env:RUNNER_TEMP "edall-deno"
+          Expand-Archive -LiteralPath $denoZip -DestinationPath $denoExtract -Force
+          $denoExecutable = Get-ChildItem -LiteralPath $denoExtract -Filter "deno.exe" -File -Recurse | Select-Object -First 1
+          if (-not $denoExecutable) { throw "The verified Deno archive did not contain deno.exe." }
+          Copy-Item -LiteralPath $denoExecutable.FullName -Destination (Join-Path $bin "deno.exe") -Force
+
+          $snapshot = Join-Path $root "public/ed_master.html"
+          $icon = Join-Path $root "public/favicon.ico"
+          if (-not (Test-Path -LiteralPath $snapshot -PathType Leaf)) {
+            throw "The bundled platform snapshot is missing; the offline fallback would not work."
+          }
+          if (-not (Test-Path -LiteralPath $icon -PathType Leaf)) {
+            throw "The Windows .ico application icon is missing."
+          }
+          Copy-Item -LiteralPath $snapshot -Destination (Join-Path $platform "ed_master.html") -Force
+          Copy-Item -LiteralPath $icon -Destination (Join-Path $assets "icon.ico") -Force
+
+          foreach ($required in @(
+            (Join-Path $bin "yt-dlp.exe"),
+            (Join-Path $bin "deno.exe"),
+            (Join-Path $platform "ed_master.html"),
+            (Join-Path $assets "icon.ico")
+          )) {
+            if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
+              throw "A required Windows packaging asset is missing: $required"
+            }
+          }
+          Write-Host "Verified yt-dlp, Deno, platform snapshot, and icon are staged."
+
+      - name: Install pinned desktop packaging dependencies
+        working-directory: electron
+        run: npm install --no-audit --no-fund
+
+      - name: Run desktop and packaging tests
+        working-directory: electron
+        run: npm test
+
+      - name: Build NSIS installer
+        working-directory: electron
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: npm run build:win
+
+      - name: Verify installer exists and report signature state
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = Join-Path $env:GITHUB_WORKSPACE "electron/dist/EdAll-2.0.0-Setup.exe"
+          if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) {
+            throw "electron-builder did not create EdAll-2.0.0-Setup.exe."
+          }
+          $file = Get-Item -LiteralPath $installer
+          if ($file.Length -lt 50000000) {
+            throw "The installer is unexpectedly small; it may be missing the Electron runtime or bundled app."
+          }
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          Write-Host "Installer size: $($file.Length) bytes"
+          Write-Host "Authenticode status: $($signature.Status)"
+          if ($signature.SignerCertificate) {
+            Write-Host "Authenticode publisher subject: $($signature.SignerCertificate.Subject)"
+          } else {
+            Write-Host "Installer is unsigned and is only a CI test artifact, not a final public release."
+          }
+
+      - name: Upload Windows installer test artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: EdAll-Windows-x64-Installer
+          path: electron/dist/EdAll-2.0.0-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
