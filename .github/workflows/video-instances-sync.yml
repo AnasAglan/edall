@@ -68,8 +68,7 @@ jobs:
 
       - name: Validate registry before publishing changes
         if: github.event_name != 'pull_request'
-        run: |
-          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync("public/video-instances.json","utf8")); const all=[...(r.sources?.piped||[]),...(r.sources?.invidious||[])]; const ok=all.filter(x=>x.status==="healthy"||x.status==="degraded"); if(!r.sources?.piped?.length||!r.sources?.invidious?.length||!ok.length) throw new Error("Refusing to commit an empty or unusable video registry"); console.log(JSON.stringify({piped:r.sources.piped.length,invidious:r.sources.invidious.length,playable:ok.length}));'
+        run: node scripts/assert-video-registry-fresh.mjs
 
       - name: Commit changed registry
         if: github.event_name != 'pull_request'
@@ -79,8 +78,3 @@ jobs:
           file_pattern: public/video-instances.json
           branch: main
 
-      # Commit successful provider updates first; the helper preserves the last-known
-      # entries for any failed directory and then reports the incomplete refresh.
-      - name: Report incomplete provider discovery
-        if: github.event_name != 'pull_request'
-        run: node scripts/assert-video-registry-fresh.mjs
