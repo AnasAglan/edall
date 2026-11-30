@@ -242,6 +242,18 @@ test("daily provider refresh rejects a provider when none of its instances is pl
   }), /Invidious has no playback-ready instances/);
 });
 
+test("daily provider refresh rejects Piped when none of its instances is playback-ready", () => {
+  assert.throws(() => assertProviderRegistryFresh({
+    refreshedDaily: true,
+    sourcesUpdated: { piped: true, invidious: true },
+    sources: {
+      piped: [{ url: "https://piped-one.example", status: "unhealthy" }],
+      invidious: [{ url: "https://invidious.example", status: "healthy" }]
+    },
+    sourceErrors: []
+  }), /Piped has no playback-ready instances/);
+});
+
 
 test("uses only the official public Clearnet section of Invidious documentation as the fallback source", () => {
   const markdown = [
