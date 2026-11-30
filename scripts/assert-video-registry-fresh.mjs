@@ -14,12 +14,26 @@ export function assertProviderRegistryFresh(registry) {
     failures.push(...(sourceErrors.length ? sourceErrors : ["At least one provider source is stale"]));
   }
 
+  for (const provider of ["piped", "invidious"]) {
+    const entries = Array.isArray(registry?.sources?.[provider]) ? registry.sources[provider] : [];
+    const playbackReady = entries.some((entry) =>
+      entry && (entry.status === "healthy" || entry.status === "degraded")
+    );
+    if (!playbackReady) {
+      failures.push((provider === "piped" ? "Piped" : "Invidious") + " has no playback-ready instances");
+    }
+  }
+
   if (failures.length) {
-    const details = [...new Set(failures)].join("; ");
-    console.warn("::warning::Provider discovery is incomplete. Successfully refreshed provider data was committed; last-known data for failed sources was preserved. " + details);
+    const uniqueFailures = [...new Set(failures)];
+    const details = uniqueFailures.join("; ");
+    console.warn(
+      "::warning::Provider discovery is incomplete. The refreshed registry will not be published; the current registry remains unchanged. " +
+      details
+    );
     throw new Error(
-      "Provider discovery is incomplete; last-known data for failed sources was preserved:\n - " +
-      [...new Set(failures)].join("\n - ")
+      "Provider discovery is incomplete; the refreshed registry was not published:\n - " +
+      uniqueFailures.join("\n - ")
     );
   }
   return true;
@@ -29,7 +43,7 @@ async function main() {
   const raw = await readFile(new URL("../public/video-instances.json", import.meta.url), "utf8");
   const registry = JSON.parse(raw);
   assertProviderRegistryFresh(registry);
-  console.log("Both provider directories refreshed successfully.");
+  console.log("Both provider directories refreshed with at least one playback-ready instance each.");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
