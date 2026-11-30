@@ -58,14 +58,17 @@ BEGIN
     WHERE table_schema = 'public'
       AND table_name = 'lessons'
       AND column_name = 'is_final'
-  ) AND EXISTS (
-    SELECT 1
-    FROM public.lessons
-    WHERE is_final IS TRUE
-    GROUP BY course_id
-    HAVING count(*) > 1
   ) THEN
-    RAISE EXCEPTION 'Preflight failed: a course already has multiple final lessons.';
+    -- Use dynamic SQL because this column is absent in the audited Production schema.
+    IF EXISTS (
+      SELECT 1
+      FROM public.lessons
+      WHERE is_final IS TRUE
+      GROUP BY course_id
+      HAVING count(*) > 1
+    ) THEN
+      RAISE EXCEPTION 'Preflight failed: a course already has multiple final lessons.';
+    END IF;
   END IF;
 END;
 $preflight$;
@@ -2099,7 +2102,13 @@ BEGIN
     RAISE EXCEPTION 'Postflight failed: one or more expected schema columns are missing.';
   END IF;
 
-  IF (SELECT count(*) FROM public.wallets) < (SELECT count(*) FROM auth.users WHERE EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.users.id)) THEN
+  IF EXISTS (
+    SELECT 1
+    FROM auth.users AS u
+    JOIN public.user_roles AS r ON r.user_id = u.id
+    LEFT JOIN public.wallets AS w ON w.user_id = u.id
+    WHERE w.user_id IS NULL
+  ) THEN
     RAISE EXCEPTION 'Postflight failed: a user with a role has no wallet.';
   END IF;
 END;
