@@ -14,6 +14,8 @@ on:
       - "electron/preload.cjs"
       - "electron/offline.html"
       - "electron/offline.js"
+      - "electron/package-config.test.cjs"
+      - "electron/package.json"
       - ".github/workflows/electron-offline-vault.yml"
   push:
     branches: [main]
@@ -50,7 +52,7 @@ jobs:
           node --check electron/offline-vault.cjs
           node --check electron/offline-library.cjs
           node --check electron/offline.js
-          node --test electron/offline-vault.test.cjs electron/offline-library.test.cjs electron/offline-account-authorization.test.cjs
+          node --test electron/offline-vault.test.cjs electron/offline-library.test.cjs electron/offline-account-authorization.test.cjs electron/package-config.test.cjs
 
   windows-offline-tests:
     runs-on: windows-latest
@@ -68,5 +70,5 @@ jobs:
           node --check electron/offline-vault.cjs
           node --check electron/offline-library.cjs
           node --check electron/offline.js
-      - name: Run encrypted offline storage and account-scope tests on Windows
-        run: node --test electron/offline-vault.test.cjs electron/offline-library.test.cjs electron/offline-account-authorization.test.cjs
+      - name: Run encrypted offline storage, account-scope, and installer config tests on Windows
+        run: node --test electron/offline-vault.test.cjs electron/offline-library.test.cjs electron/offline-account-authorization.test.cjs electron/package-config.test.cjs
