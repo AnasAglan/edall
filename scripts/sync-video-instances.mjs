@@ -11,7 +11,6 @@ export const CURATED_INVIDIOUS_INSTANCES = [
   "https://invidious.nerdvpn.de",
   "https://yt.chocolatemoo53.com",
   "https://invidious.tiekoetter.com",
-  "https://invidious.f5.si",
 ].map((url) => ({
   url,
   provider: "invidious",
@@ -184,9 +183,10 @@ export async function fetchInvidiousDirectory({
   let apiError = null;
   let docsError = null;
 
-  // The instances API can lag the maintainers' public documentation.
-  // Read both directories and merge them so newly-approved hosts are not
-  // silently omitted just because the API returned an older non-empty list.
+  // The maintainers' public documentation is the trust list. The API can lag
+  // that list, so merge API metadata only for URLs also present in the official
+  // documentation. If the documentation is temporarily unavailable, accept API
+  // candidates only when they match a previously reviewed curated host.
   try {
     apiInstances = discoverInvidious(await fetchApi());
   } catch (error) {
@@ -199,7 +199,13 @@ export async function fetchInvidiousDirectory({
     docsError = error;
   }
 
-  const instances = uniqueByUrl([...apiInstances, ...docsInstances]);
+  const approvedApiUrls = new Set(
+    docsInstances.length
+      ? docsInstances.map((item) => item.url)
+      : CURATED_INVIDIOUS_INSTANCES.map((item) => item.url)
+  );
+  const trustedApiInstances = apiInstances.filter((item) => approvedApiUrls.has(item.url));
+  const instances = uniqueByUrl([...trustedApiInstances, ...docsInstances]);
   if (instances.length) {
     if (apiError) {
       console.warn(
@@ -209,7 +215,7 @@ export async function fetchInvidiousDirectory({
     }
     if (docsError) {
       console.warn(
-        "[video-registry] Official Invidious documentation unavailable; retaining API candidates:",
+        "[video-registry] Official Invidious documentation unavailable; retaining only previously approved API candidates:",
         String(docsError?.message || docsError)
       );
     }
