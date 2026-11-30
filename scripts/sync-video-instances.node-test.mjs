@@ -142,7 +142,7 @@ test("preserves the official directory's API capability flag", () => {
   assert.equal(entries.find((item) => item.url === "https://web-only.example").apiProbeCandidate, true);
 });
 
-test("probes Invidious API=false entries and the five curated public Clearnet candidates", () => {
+test("probes Invidious API=false entries and only the four currently approved curated Clearnet candidates", () => {
   assert.equal(supportsInvidiousApi({ provider: "invidious", apiListed: false }), false);
   assert.equal(supportsInvidiousApi({ provider: "invidious", apiListed: false, apiProbeCandidate: true }), true);
   assert.equal(supportsInvidiousApi({ provider: "invidious", apiListed: true }), true);
@@ -152,7 +152,6 @@ test("probes Invidious API=false entries and the five curated public Clearnet ca
     "https://invidious.nerdvpn.de",
     "https://yt.chocolatemoo53.com",
     "https://invidious.tiekoetter.com",
-    "https://invidious.f5.si",
   ]);
   assert.ok(CURATED_INVIDIOUS_INSTANCES.every((item) => item.curated && item.apiProbeCandidate));
 });
@@ -307,12 +306,25 @@ test("merges official documentation candidates even when the API returns a non-e
     }
   });
   assert.deepEqual(instances.map((item) => item.url), [
-    "https://api.example",
     "https://fallback.example"
   ]);
   assert.equal(docsCalled, true);
+  assert.equal(instances[0].official, true);
+  assert.equal(instances[0].apiListed, false);
+});
+
+test("filters API-only Invidious hosts through the known-approved list when documentation is unavailable", async () => {
+  const instances = await fetchInvidiousDirectory({
+    fetchApi: async () => [
+      ["inv.nadeko.net", { type: "https", uri: "https://inv.nadeko.net", api: true, cors: true }],
+      ["untrusted.example", { type: "https", uri: "https://untrusted.example", api: true, cors: true }]
+    ],
+    fetchDocs: async () => { throw new Error("temporary documentation outage"); }
+  });
+  assert.deepEqual(instances.map((item) => item.url), [
+    "https://inv.nadeko.net"
+  ]);
   assert.equal(instances[0].apiListed, true);
-  assert.equal(instances[1].official, true);
 });
 
 test("falls back to the official Invidious documentation after the API fails", async () => {
