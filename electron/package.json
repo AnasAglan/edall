@@ -3,5 +3,57 @@
   "productName": "EdAll",
   "version": "2.0.0",
   "private": true,
-  "main": "main.cjs"
+  "description": "ED-ALL Windows desktop application",
+  "main": "main.cjs",
+  "scripts": {
+    "test": "node --test offline-vault.test.cjs offline-library.test.cjs offline-account-authorization.test.cjs package-config.test.cjs",
+    "build:win": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.edall.desktop",
+    "productName": "EdAll",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "package.json",
+      "main.cjs",
+      "preload.cjs",
+      "offline.html",
+      "offline.js",
+      "offline-library.cjs",
+      "offline-vault.cjs",
+      "safe-storage-adapter.cjs",
+      "platform/**/*",
+      "bin/**/*"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "bin/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "EdAll-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
 }
