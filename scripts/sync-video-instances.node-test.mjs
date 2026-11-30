@@ -215,12 +215,31 @@ test("daily provider refresh reports a stale registry while preserving last-know
   assert.throws(() => assertProviderRegistryFresh(stale), /Invidious source: fetch failed/);
 });
 
-test("daily provider refresh accepts only a complete dual-source update", () => {
+test("daily provider refresh accepts only a complete dual-source update with playable instances for both providers", () => {
   assert.equal(assertProviderRegistryFresh({
     refreshedDaily: true,
     sourcesUpdated: { piped: true, invidious: true },
+    sources: {
+      piped: [{ url: "https://piped.example", status: "healthy" }],
+      invidious: [{ url: "https://invidious.example", status: "degraded" }]
+    },
     sourceErrors: []
   }), true);
+});
+
+test("daily provider refresh rejects a provider when none of its instances is playback-ready", () => {
+  assert.throws(() => assertProviderRegistryFresh({
+    refreshedDaily: true,
+    sourcesUpdated: { piped: true, invidious: true },
+    sources: {
+      piped: [{ url: "https://piped.example", status: "degraded" }],
+      invidious: [
+        { url: "https://invidious-one.example", status: "unhealthy" },
+        { url: "https://invidious-two.example", status: "unhealthy" }
+      ]
+    },
+    sourceErrors: []
+  }), /Invidious has no playback-ready instances/);
 });
 
 
