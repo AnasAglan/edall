@@ -6,7 +6,7 @@
   "description": "ED-ALL Windows desktop application",
   "main": "main.cjs",
   "scripts": {
-    "test": "node --test offline-vault.test.cjs offline-library.test.cjs offline-account-authorization.test.cjs package-config.test.cjs",
+    "test": "cd .. && node --test electron/offline-vault.test.cjs electron/offline-library.test.cjs electron/offline-account-authorization.test.cjs electron/package-config.test.cjs",
     "build:win": "electron-builder --win nsis --x64"
   },
   "devDependencies": {
