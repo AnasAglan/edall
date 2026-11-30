@@ -8,9 +8,16 @@ EDALL_SERVICE_NAME = "edall-video-media-proxy-staging"
 [observability]
 redact_query_string = true
 enabled = true
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
 [observability.issues]
 enabled = true
 
 [observability.traces]
-enabled = true
+enabled = false
 head_sampling_rate = 0.05
+persist = true
