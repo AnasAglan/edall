@@ -159,14 +159,15 @@ describe("Daily extractor instance discovery", () => {
     expect(instances[1].source).toBe("official-documentation-fallback");
   });
 
-  it("keeps validated API candidates when the documentation source is temporarily unavailable", async () => {
+  it("filters API candidates to previously approved hosts when the documentation source is temporarily unavailable", async () => {
     const instances = await fetchInvidiousDirectory({
       fetchApi: async () => [
+        ["inv.nadeko.net", { type: "https", uri: "https://inv.nadeko.net", api: true }],
         ["api.example", { type: "https", uri: "https://api.example", api: true }],
       ],
       fetchDocs: async () => { throw new Error("docs unavailable"); },
     });
-    expect(instances.map(item => item.url)).toEqual(["https://api.example"]);
+    expect(instances.map(item => item.url)).toEqual(["https://inv.nadeko.net"]);
   });
 
   it("uses the official documentation list when the API source is temporarily unavailable", async () => {
