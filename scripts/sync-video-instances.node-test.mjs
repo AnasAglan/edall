@@ -306,12 +306,25 @@ test("merges official documentation candidates even when the API returns a non-e
     }
   });
   assert.deepEqual(instances.map((item) => item.url), [
-    "https://api.example",
     "https://fallback.example"
   ]);
   assert.equal(docsCalled, true);
+  assert.equal(instances[0].official, true);
+  assert.equal(instances[0].apiListed, false);
+});
+
+test("filters API-only Invidious hosts through the known-approved list when documentation is unavailable", async () => {
+  const instances = await fetchInvidiousDirectory({
+    fetchApi: async () => [
+      ["inv.nadeko.net", { type: "https", uri: "https://inv.nadeko.net", api: true, cors: true }],
+      ["untrusted.example", { type: "https", uri: "https://untrusted.example", api: true, cors: true }]
+    ],
+    fetchDocs: async () => { throw new Error("temporary documentation outage"); }
+  });
+  assert.deepEqual(instances.map((item) => item.url), [
+    "https://inv.nadeko.net"
+  ]);
   assert.equal(instances[0].apiListed, true);
-  assert.equal(instances[1].official, true);
 });
 
 test("falls back to the official Invidious documentation after the API fails", async () => {
