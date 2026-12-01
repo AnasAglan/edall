@@ -165,6 +165,18 @@ describe("ED-ALL integrated learning suite", () => {
 });
 
 
+describe("final lesson selection in the add-lesson flow", () => {
+  const html = read("public/ed_master.html");
+
+  it("lets the teacher mark the lesson as final while creating it and persists that flag", () => {
+    expect(html).toContain('id="lessonIsFinal"');
+    expect(html).toContain("const isFinalLesson = !!document.getElementById('lessonIsFinal')?.checked;");
+    expect(html).toContain("is_final: isFinalLesson");
+    expect(html).toContain("finalLessonToggleHtml");
+  });
+});
+
+
 describe("automatic course certificate issuance from final lesson completion", () => {
   const ui = read("public/ed_features.js");
   const migration = read("supabase/migrations/20261122150000_automatic_course_certificates.sql");
