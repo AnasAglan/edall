@@ -16,22 +16,47 @@ const lessonAccessMigration = readFileSync(
   "utf8",
 );
 
-describe("Android encrypted offline library account scoping", () => {
-  it("passes the active Supabase session to the native bridge before opening the local library", () => {
+describe("native encrypted offline library account scoping", () => {
+  it("passes the active Supabase session to the platform-specific native library bridge", () => {
     expect(html).toContain("window.openYouTubeOfflineLibrary = async function()");
     expect(html).toContain("const { data, error } = await sb.auth.getSession()");
     expect(html).toContain("const accessToken = session && session.access_token");
     expect(html).toContain("accessToken.length < 40");
     expect(html).toContain("window.edallDesktop.openOfflineLibrary(");
-    expect(html).toContain("userId, accessToken, SUPABASE_URL, SUPABASE_ANON_KEY");
+    expect(html).toContain("bridge.openOfflineLibrary(userId, accessToken, SUPABASE_URL, SUPABASE_ANON_KEY)");
+    expect(html).toContain("bridge.openOfflineLibrary(userId)");
     expect(html).toContain('onclick="window.openYouTubeOfflineLibrary()"');
     expect(html).not.toContain('onclick="window.edallDesktop.openOfflineLibrary()"');
+  });
+
+  it("offers native downloads on both Windows and Android and hides the browser app-install callout inside the app", () => {
+    expect(html).toContain("window.edallDesktop.isDesktop === true");
+    expect(html).toContain("nativeOfflineBridgeReady");
+    expect(html).toContain("window.edallDesktop.isDesktop === true) {");
+    expect(html).toContain("return '<div class=\"ed-video-download-entry\">' + markup + '</div>';");
+    expect(html).toContain("window.confirmNativeOfflineDownload");
+    expect(html).toContain("window.edallDesktop.getYoutubeFormats");
+    expect(html).toContain("downloadOfflineVideo");
+    expect(html).toContain("Saved downloads");
+    expect(html).toContain("edOfflineDownloadsEntry");
+    expect(html).not.toContain("const androidOfflineBridgeReady");
+  });
+
+  it("keeps the app-install prompt exclusive to ordinary web browsers", () => {
+    expect(html).toContain("window.openVideoAppDownloadModal()");
+    expect(html).toContain("if (window.edallDesktop && window.edallDesktop.isDesktop === true)");
+    expect(html).toContain("return '<div class=\"ed-video-download-entry\">' + markup + '</div>';");
   });
 
   it("only exposes native download actions with valid course and lesson identifiers", () => {
     expect(html).toContain("test(String(courseId || ''))");
     expect(html).toContain("test(String(lessonId || ''))");
-    expect(html).toContain("window.edallDesktop.isAndroid === true");
+    expect(html).toContain("nativeOfflineBridgeReady");
+  });
+
+  it("does not expose the Learning Hub to student accounts", () => {
+    expect(html).toContain("const canUseLearningHub = !!(currentUser && Array.isArray(currentUser.roles)");
+    expect(html).toContain("learningHubEntry.style.display = canUseLearningHub ? 'inline-flex' : 'none'");
   });
 
   it("relies on the platform's existing lesson entitlement RLS policy", () => {
