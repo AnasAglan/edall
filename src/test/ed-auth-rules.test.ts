@@ -233,6 +233,13 @@ describe("administrator MFA login enforcement", () => {
 });
 
 describe("admin user directory error handling", () => {
+  it("shows an explicit retryable error instead of misreporting an RPC failure as an empty user list", () => {
+    expect(html).toContain("let _adminDirectoryLoadError = '';");
+    expect(html).toContain("if (_adminDirectoryLoadError)");
+    expect(html).toContain("Could not load the administrator user directory");
+    expect(html).toContain("window.refreshPlatformData()");
+  });
+
   it("uses the AAL2-protected admin directory RPC and does not let optional directory failures hide public courses", () => {
     const directoryStart = html.indexOf("async function loadAdminUserDirectory()");
     const directoryEnd = html.indexOf("async function loadAllCourseMetadata()", directoryStart);
