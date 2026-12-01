@@ -1925,6 +1925,10 @@ word-spacing: normal !important;
                     <i class="fas fa-pen"></i>
                 </button>
             </div>
+            <button type="button" id="edOfflineDownloadsEntry" class="btn btn-primary" onclick="window.openNativeOfflineLibrary()" style="display:none;margin-top:12px;padding:10px 24px;border-radius:9999px;">
+                <i class="fas fa-folder-open"></i>
+                <span>التنزيلات المحفوظة</span>
+            </button>
             <button type="button" id="edLearningHubEntry" class="btn" onclick="window.EDFeatures && window.EDFeatures.open()" style="display:none;margin-top:12px;padding:10px 24px;border-radius:9999px;">
                 <i class="fas fa-graduation-cap"></i>
                 <span>مساحة التعلم</span>
@@ -2943,6 +2947,11 @@ word-spacing: normal !important;
         };
 
         function wrapVideoWithAppDownload(markup) {
+            // Native apps have their own encrypted-download workflow. The app-install
+            // callout is reserved exclusively for ordinary web browsers.
+            if (window.edallDesktop && window.edallDesktop.isDesktop === true) {
+                return '<div class="ed-video-download-entry">' + markup + '</div>';
+            }
             return '<div class="ed-video-download-entry">' + markup +
                 '<div class="ed-video-download-action" style="display:flex;justify-content:flex-end;margin:6px 0 12px;">' +
                 '<button type="button" class="btn btn-sm btn-outline" onclick="window.openVideoAppDownloadModal()">' +
@@ -2984,22 +2993,24 @@ word-spacing: normal !important;
                 const packed = _edPack(youtubeId);
                 const showLabel = currentLanguage === 'ar' ? 'مشاهدة الفيديو' : 'Watch Video';
                 const hideLabel = currentLanguage === 'ar' ? 'إخفاء الفيديو' : 'Hide Video';
-                const androidOfflineBridgeReady = Boolean(
+                const nativeOfflineBridgeReady = Boolean(
                     /^[0-9a-f-]{36}$/i.test(String(courseId || '')) &&
                     /^[0-9a-f-]{36}$/i.test(String(lessonId || '')) &&
                     window.edallDesktop &&
-                    window.edallDesktop.isAndroid === true &&
-                    typeof window.edallDesktop.downloadOfflineVideo === 'function' &&
+                    window.edallDesktop.isDesktop === true &&
+                    typeof window.edallDesktop.getYoutubeFormats === 'function' &&
+                    (typeof window.edallDesktop.downloadOfflineVideo === 'function' ||
+                     typeof window.edallDesktop.downloadOffline === 'function') &&
                     typeof window.edallDesktop.openOfflineLibrary === 'function'
                 );
-                const offlineActions = androidOfflineBridgeReady
-                    ? '<div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:6px 0 12px;">' +
-                        '<button type="button" class="btn btn-sm btn-outline" data-offline-video="' + youtubeId +
+                const offlineActions = nativeOfflineBridgeReady
+                    ? '<div class="ed-native-offline-actions" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:8px 0 12px;">' +
+                        '<button type="button" class="btn btn-sm btn-primary" data-offline-video="' + youtubeId +
                         '" data-course-id="' + edEsc(courseId || '') + '" data-lesson-id="' + edEsc(lessonId || '') +
-                        '" onclick="window.downloadYouTubeVideoOffline(this)"><i class="fas fa-download"></i> ' +
-                        (currentLanguage === 'ar' ? 'حفظ دون اتصال' : 'Save offline') + '</button>' +
+                        '" onclick="window.downloadYouTubeVideoOffline(this)"><i class="fas fa-lock"></i> ' +
+                        (currentLanguage === 'ar' ? 'تنزيل مشفّر' : 'Encrypted download') + '</button>' +
                         '<button type="button" class="btn btn-sm btn-outline" onclick="window.openYouTubeOfflineLibrary()">' +
-                        '<i class="fas fa-folder-open"></i> ' + (currentLanguage === 'ar' ? 'فيديوهاتي المحفوظة' : 'Saved videos') + '</button></div>'
+                        '<i class="fas fa-folder-open"></i> ' + (currentLanguage === 'ar' ? 'التنزيلات المحفوظة' : 'Saved downloads') + '</button></div>'
                     : '';
                 markup = '<div style="margin:8px 0;">' +
                     '<button id="' + toggleId + '" class="btn btn-sm" style="width:100%;text-align:right;justify-content:flex-start;gap:10px;" ' +
@@ -3028,9 +3039,10 @@ word-spacing: normal !important;
         }
 
         window.downloadYouTubeVideoOffline = async function(button) {
-            if (!button || !window.edallDesktop || window.edallDesktop.isAndroid !== true ||
-                typeof window.edallDesktop.downloadOfflineVideo !== 'function' ||
-                typeof window.edallDesktop.openOfflineLibrary !== 'function') return;
+            const bridge = window.edallDesktop;
+            if (!button || !bridge || bridge.isDesktop !== true ||
+                typeof bridge.getYoutubeFormats !== 'function' ||
+                (typeof bridge.downloadOfflineVideo !== 'function' && typeof bridge.downloadOffline !== 'function')) return;
             const videoId = button.dataset.offlineVideo || '';
             const courseId = button.dataset.courseId || '';
             const lessonId = button.dataset.lessonId || '';
@@ -3039,35 +3051,101 @@ word-spacing: normal !important;
                 showToast(currentLanguage === 'ar' ? 'تعذر تحديد المحاضرة أو الفيديو.' : 'Could not identify the lesson or video.', 'error');
                 return;
             }
-            const original = button.innerHTML;
             button.disabled = true;
+            const original = button.innerHTML;
             button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' +
-                (currentLanguage === 'ar' ? 'جارٍ التحقق والتنزيل...' : 'Checking and downloading...');
+                (currentLanguage === 'ar' ? 'جارٍ جلب الجودات...' : 'Loading qualities...');
             try {
-                const { data, error } = await sb.auth.getSession();
-                const accessToken = data && data.session && data.session.access_token;
-                if (error || !accessToken) throw new Error(currentLanguage === 'ar' ? 'سجّل الدخول أولاً.' : 'Please sign in first.');
-                const quality = Math.max(144, Math.min(2160, Number(localStorage.getItem('ed_desktop_quality')) || 720));
-                const result = await window.edallDesktop.downloadOfflineVideo(
-                    videoId, quality, courseId, lessonId, accessToken, SUPABASE_URL, SUPABASE_ANON_KEY
-                );
-                if (!result || result.success !== true) throw new Error(result && result.error || 'Offline download failed.');
-                button.innerHTML = '<i class="fas fa-check"></i> ' +
-                    (currentLanguage === 'ar' ? 'تم الحفظ مشفراً' : 'Saved encrypted');
-                showToast(currentLanguage === 'ar'
-                    ? 'تم حفظ الفيديو مشفراً داخل التطبيق. يمكنك تشغيله من «فيديوهاتي المحفوظة».':
-                    'The video was saved encrypted inside the app. Open Saved videos to play it.', 'success');
+                const formats = await bridge.getYoutubeFormats(videoId, true);
+                const videos = formats && Array.isArray(formats.videos) ? formats.videos : [];
+                const heights = [...new Set(videos.map(item => Number(item.h)).filter(height => Number.isFinite(height) && height >= 144))].sort((a,b)=>b-a);
+                if (!heights.length) throw new Error((formats && formats.error) || (currentLanguage === 'ar' ? 'لم يتم العثور على جودات متاحة.' : 'No downloadable qualities were found.'));
+                window._edPendingOfflineDownload = { videoId, courseId, lessonId, heights };
+                const options = heights.map(height => '<option value="' + height + '"' +
+                    (height === heights[0] ? ' selected' : '') + '>' + height + 'p</option>').join('');
+                const isArabic = currentLanguage === 'ar';
+                const content = '<div style="max-width:460px;margin:0 auto;padding:8px 4px;">' +
+                    '<div style="width:54px;height:54px;border-radius:16px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;background:rgba(37,99,235,.12);color:var(--primary);font-size:1.4rem;"><i class="fas fa-lock"></i></div>' +
+                    '<h3 style="text-align:center;margin:0 0 8px;">' + (isArabic ? 'تنزيل فيديو مشفّر' : 'Encrypted video download') + '</h3>' +
+                    '<p style="text-align:center;color:var(--text-muted);line-height:1.7;margin:0 0 14px;">' +
+                    (isArabic ? 'اختر جودة الفيديو. سيُحفظ مسار الصورة ومسار الصوت كلٌ على حدة، مشفّرين داخل التطبيق.' : 'Choose a quality. The video and audio tracks are saved separately and encrypted inside the app.') + '</p>' +
+                    '<label for="edNativeOfflineQuality" style="display:block;font-weight:700;margin-bottom:7px;">' + (isArabic ? 'جودة التنزيل' : 'Download quality') + '</label>' +
+                    '<select id="edNativeOfflineQuality" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;">' + options + '</select>' +
+                    '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px;">' +
+                    '<button type="button" class="btn btn-primary" onclick="window.confirmNativeOfflineDownload()"><i class="fas fa-download"></i> ' + (isArabic ? 'متابعة التنزيل' : 'Continue download') + '</button>' +
+                    '<button type="button" class="btn btn-outline" onclick="window.closeModal()">' + (isArabic ? 'إلغاء' : 'Cancel') + '</button>' +
+                    '</div></div>';
+                showModal(content);
             } catch (error) {
+                showToast((currentLanguage === 'ar' ? 'تعذر جلب جودات التنزيل: ' : 'Could not load download qualities: ') +
+                    String(error && error.message || error), 'error');
+            } finally {
                 button.disabled = false;
                 button.innerHTML = original;
+            }
+        };
+
+        window.confirmNativeOfflineDownload = async function() {
+            const pending = window._edPendingOfflineDownload;
+            const select = document.getElementById('edNativeOfflineQuality');
+            if (!pending || !select) return;
+            const quality = Number(select.value);
+            if (!pending.heights.includes(quality)) {
+                showToast(currentLanguage === 'ar' ? 'اختر جودة متاحة.' : 'Choose an available quality.', 'warning');
+                return;
+            }
+            window.closeModal();
+            window._edPendingOfflineDownload = null;
+            const bridge = window.edallDesktop;
+            const isAndroid = bridge && bridge.isAndroid === true;
+            try {
+                const { data, error } = await sb.auth.getSession();
+                const session = data && data.session;
+                const userId = session && session.user && session.user.id;
+                const accessToken = session && session.access_token;
+                if (error || !/^[0-9a-f-]{36}$/i.test(String(userId || '')) ||
+                    typeof accessToken !== 'string' || accessToken.length < 40) {
+                    throw new Error(currentLanguage === 'ar' ? 'سجّل الدخول أولاً.' : 'Please sign in first.');
+                }
+                if (typeof bridge.findOfflineDownload === 'function') {
+                    const duplicate = await bridge.findOfflineDownload(pending.videoId);
+                    if (duplicate && duplicate.found === true) {
+                        const title = duplicate.title || (currentLanguage === 'ar' ? 'هذا الفيديو' : 'This video');
+                        const proceed = window.confirm(currentLanguage === 'ar'
+                            ? 'لديك نسخة محفوظة بالفعل من "' + title + '". هل تريد تنزيل نسخة أخرى؟'
+                            : 'You already have a saved copy of "' + title + '". Download another copy?');
+                        if (!proceed) return;
+                    }
+                }
+                showToast(currentLanguage === 'ar' ? 'بدأ تجهيز التنزيل المشفّر...' : 'Preparing encrypted download...', 'info');
+                let result;
+                if (isAndroid && typeof bridge.downloadOfflineVideo === 'function') {
+                    result = await bridge.downloadOfflineVideo(
+                        pending.videoId, quality, pending.courseId, pending.lessonId,
+                        accessToken, SUPABASE_URL, SUPABASE_ANON_KEY
+                    );
+                } else {
+                    const download = bridge.downloadOfflineVideo || bridge.downloadOffline;
+                    result = await download(
+                        pending.videoId, quality, pending.courseId, pending.lessonId,
+                        accessToken, SUPABASE_URL, SUPABASE_ANON_KEY
+                    );
+                }
+                if (!result || (result.success !== true && !result.id)) {
+                    throw new Error(result && result.error || (currentLanguage === 'ar' ? 'فشل التنزيل.' : 'The download failed.'));
+                }
+                showToast(currentLanguage === 'ar'
+                    ? 'تم حفظ الفيديو والصوت مشفّرين. ستُحذف النسخة تلقائيًا بعد 30 يومًا.'
+                    : 'Video and audio were saved encrypted. This copy expires automatically after 30 days.', 'success');
+            } catch (error) {
                 showToast((currentLanguage === 'ar' ? 'تعذر حفظ الفيديو: ' : 'Could not save video: ') +
                     String(error && error.message || error), 'error');
             }
         };
 
         window.openYouTubeOfflineLibrary = async function() {
-            if (!window.edallDesktop || window.edallDesktop.isAndroid !== true ||
-                typeof window.edallDesktop.openOfflineLibrary !== 'function') return;
+            const bridge = window.edallDesktop;
+            if (!bridge || bridge.isDesktop !== true || typeof bridge.openOfflineLibrary !== 'function') return;
             try {
                 const { data, error } = await sb.auth.getSession();
                 const session = data && data.session;
@@ -3079,13 +3157,19 @@ word-spacing: normal !important;
                         ? 'سجّل الدخول إلى الحساب الذي حفظ الفيديوهات.'
                         : 'Sign in to the account that saved these videos.');
                 }
-                window.edallDesktop.openOfflineLibrary(
-                    userId, accessToken, SUPABASE_URL, SUPABASE_ANON_KEY
-                );
+                if (bridge.isAndroid === true) {
+                    bridge.openOfflineLibrary(userId, accessToken, SUPABASE_URL, SUPABASE_ANON_KEY);
+                } else {
+                    bridge.openOfflineLibrary(userId);
+                }
             } catch (error) {
-                showToast((currentLanguage === 'ar' ? 'تعذر فتح الفيديوهات المحفوظة: ' : 'Could not open saved videos: ') +
+                showToast((currentLanguage === 'ar' ? 'تعذر فتح التنزيلات المحفوظة: ' : 'Could not open saved downloads: ') +
                     String(error && error.message || error), 'error');
             }
+        };
+
+        window.openNativeOfflineLibrary = function() {
+            return window.openYouTubeOfflineLibrary();
         };
         // ---- Video watermark (student identifier) --------------------------
 function getWatermarkText() {
@@ -4349,6 +4433,8 @@ window.triggerModalClose = function() {
             if (isDesktop || isAndroid) {
                 const heroBtn = document.getElementById('desktopDownloadHero');
                 if (heroBtn) heroBtn.style.display = 'none';
+                const offlineEntry = document.getElementById('edOfflineDownloadsEntry');
+                if (offlineEntry) offlineEntry.style.display = 'inline-flex';
             }
             initializeApp();
         });
@@ -5551,6 +5637,10 @@ window.triggerModalClose = function() {
 
         function updateUI() {
             try {
+                const learningHubEntry = document.getElementById('edLearningHubEntry');
+                const canUseLearningHub = !!(currentUser && Array.isArray(currentUser.roles) &&
+                    (currentUser.roles.includes('teacher') || currentUser.roles.includes('admin')));
+                if (learningHubEntry) learningHubEntry.style.display = canUseLearningHub ? 'inline-flex' : 'none';
                 if (currentUser) {
                     document.getElementById('loginBtn').style.display = 'none';
                     document.getElementById('userMenu').style.display = 'inline-block';
