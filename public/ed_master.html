@@ -4316,6 +4316,7 @@ window.triggerModalClose = function() {
         function _syncUser(){ try { window.currentUser = currentUser; window.dispatchEvent(new Event('edall:user-changed')); } catch(e){} }
         _syncUser();
         let users = [];
+        let _adminDirectoryLoadError = '';
         let courses = [];
         let notifications = [];
         let examTimer = null;
@@ -4867,6 +4868,7 @@ window.triggerModalClose = function() {
                 // can find every course even before the visitor scrolls the homepage.
                 const isGuest = !currentUser;
                 const isAdminUser = !!(currentUser && currentUser.roles && currentUser.roles.includes('admin'));
+                _adminDirectoryLoadError = '';
                 const profilesPromise = Promise.resolve(isAdminUser
                     ? loadAdminUserDirectory().then(data => ({ data, error: null }))
                     : sb.rpc('get_course_creators_public'))
@@ -4881,7 +4883,12 @@ window.triggerModalClose = function() {
                     isGuest ? Promise.resolve({ data: [], error: null }) : Promise.resolve(sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)).catch(error => ({ data: [], error }))
                 ]);
                 if (profilesResult.error) {
-                    console.warn('Could not load public course creators; continuing with the available course catalogue:', profilesResult.error.message || profilesResult.error);
+                    if (isAdminUser) {
+                        _adminDirectoryLoadError = String(profilesResult.error.message || profilesResult.error || 'Unknown administrator directory error').slice(0, 240);
+                        console.error('Could not load administrator user directory:', _adminDirectoryLoadError);
+                    } else {
+                        console.warn('Could not load public course creators; continuing with the available course catalogue:', profilesResult.error.message || profilesResult.error);
+                    }
                 }
                 if (notifsResult.error) {
                     console.warn('Could not load notifications:', notifsResult.error.message);
@@ -9965,6 +9972,15 @@ exam.questions.forEach((question, index) => {
                 const usersList = document.getElementById('usersList');
                 if (!usersList) return;
                 
+                if (_adminDirectoryLoadError) {
+                    usersList.innerHTML = `<div role="alert" style="text-align:center;padding:18px;border:1px solid rgba(239,68,68,.45);border-radius:12px;color:var(--text-muted);">
+                        <strong style="display:block;color:var(--danger);margin-bottom:6px;">${currentLanguage === 'ar' ? 'تعذر تحميل قائمة المستخدمين' : 'Could not load the administrator user directory'}</strong>
+                        <span style="display:block;margin-bottom:12px;">${edEsc(_adminDirectoryLoadError)}</span>
+                        <button class="btn btn-sm" type="button" onclick="window.refreshPlatformData()">${currentLanguage === 'ar' ? 'إعادة المحاولة' : 'Retry'}</button>
+                    </div>`;
+                    return;
+                }
+
                 if (searchTerm !== _adminUsersFilter) {
                     _adminUsersFilter = searchTerm;
                     _adminUsersLimit = 5;
@@ -10188,11 +10204,19 @@ exam.questions.forEach((question, index) => {
                     </select>
                     <small style="display:block;color:var(--text-muted);margin-top:6px;">${currentLanguage === 'ar' ? 'عند اختيار التطبيق فقط، لن يظهر مشغل الفيديو للطالب داخل المنصة.' : 'App only hides the video player from students on the web platform.'}</small>
                 </div>`;
+                const finalLessonToggleHtml = `<div style="margin:10px 0;padding:10px;background:var(--bg-lighter);border:1px solid rgba(212,175,55,.35);border-radius:8px;">
+                    <label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;font-weight:700;">
+                        <input type="checkbox" id="lessonIsFinal" style="margin-top:4px;">
+                        <span>${currentLanguage === 'ar' ? 'هذه هي المحاضرة الأخيرة في الكورس' : 'This is the final lesson in the course'}</span>
+                    </label>
+                    <small style="display:block;color:var(--text-muted);margin:6px 0 0 26px;">${currentLanguage === 'ar' ? 'يمكن تحديد محاضرة أخيرة واحدة فقط لكل كورس. تصدر الشهادة تلقائيًا بعد استيفاء الطالب جميع متطلبات الإتمام والتصحيح.' : 'Only one final lesson can be designated per course. Certificates are issued automatically after the student completes all required lessons and grading.'}</small>
+                </div>`;
                 showModal(`
                     <div style="font-size:1.2rem;font-weight:900;margin-bottom:16px;">${currentLanguage === 'ar' ? 'إضافة محاضرة جديدة' : 'Add New Lesson'}</div>
                     <input id="lessonTitle" placeholder="${currentLanguage === 'ar' ? 'عنوان المحاضرة' : 'Lesson title'}">
                     ${freeToggleHtml}
                     ${webPlaybackModeHtml}
+                    ${finalLessonToggleHtml}
                     <textarea id="lessonContent" rows="3" placeholder="${currentLanguage === 'ar' ? 'محتوى المحاضرة' : 'Lesson content'}"></textarea>
                     
                     <div style="font-weight:bold;margin:10px 0 5px;">${currentLanguage === 'ar' ? 'روابط الفيديو:' : 'Video URLs:'}</div>
@@ -10464,6 +10488,7 @@ exam.questions.forEach((question, index) => {
                 const isFreeLesson = Number(course.price || 0) === 0 ? true : (freeChk ? !!freeChk.checked : false);
                 const webPlaybackSelect = document.getElementById('lessonWebPlaybackEnabled');
                 const webPlaybackEnabled = webPlaybackSelect ? webPlaybackSelect.value !== 'false' : true;
+                const isFinalLesson = !!document.getElementById('lessonIsFinal')?.checked;
 
                 if (!title) { showToast('يرجى إدخال عنوان المحاضرة', 'warning'); return; }
 
@@ -10479,7 +10504,8 @@ exam.questions.forEach((question, index) => {
                     content: content || null,
                     sort_order: sortOrder,
                     is_free: isFreeLesson,
-                    web_playback_enabled: webPlaybackEnabled
+                    web_playback_enabled: webPlaybackEnabled,
+                    is_final: isFinalLesson
                 }).select().single();
 
                 if (result.error) throw new Error('فشل في حفظ المحاضرة: ' + result.error.message);
@@ -10528,7 +10554,8 @@ exam.questions.forEach((question, index) => {
                     pdfData: null,
                     pdfName: '',
                     isFree: isFreeLesson,
-                    webPlaybackEnabled
+                    webPlaybackEnabled,
+                    isFinal: isFinalLesson
                 };
 
                 if (!Array.isArray(course.lessons)) course.lessons = [];
