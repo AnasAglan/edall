@@ -22,7 +22,7 @@ describe("native encrypted offline library account scoping", () => {
     expect(html).toContain("const { data, error } = await sb.auth.getSession()");
     expect(html).toContain("const accessToken = session && session.access_token");
     expect(html).toContain("accessToken.length < 40");
-    expect(html).toContain("window.edallDesktop.openOfflineLibrary(");
+    expect(html).toContain("bridge.openOfflineLibrary(userId, accessToken, SUPABASE_URL, SUPABASE_ANON_KEY)");
     expect(html).toContain("bridge.openOfflineLibrary(userId, accessToken, SUPABASE_URL, SUPABASE_ANON_KEY)");
     expect(html).toContain("bridge.openOfflineLibrary(userId)");
     expect(html).toContain('onclick="window.openYouTubeOfflineLibrary()"');
