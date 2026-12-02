@@ -17,7 +17,7 @@ origin. RLS is enforced by Supabase on every lesson and video read.
 
 ## Deploy
 
-Production and Staging Worker deployments are automated by `.github/workflows/test-offline-auth-worker.yml` after authorization unit tests pass on a push to `main`. The workflow deploys Staging first, verifies backend health and origin isolation, and only then deploys Production. Pull-request runs never deploy either environment.
+Production and Staging Worker deployments are automated by `.github/workflows/test-offline-auth-worker.yml` after authorization unit tests pass on a push to `main`. The workflow deploys Staging first, retries its backend health probe briefly to allow Worker version propagation, verifies origin isolation, and only then deploys Production. Pull-request runs never deploy either environment.
 
 For deliberate manual recovery from the repository root:
 
