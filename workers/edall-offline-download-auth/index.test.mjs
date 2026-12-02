@@ -204,6 +204,7 @@ test("health endpoint reports degraded when the backend cannot be reached", asyn
   assert.equal(result.status, 503);
   assert.equal(body.status, "degraded");
   assert.equal(body.error_type, "TypeError");
+  assert.equal(body.error_message, "temporary connection failure");
 });
 
 test("health endpoint tolerates a trailing slash", async () => {
