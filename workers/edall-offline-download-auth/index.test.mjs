@@ -158,14 +158,15 @@ test("transient upstream TypeErrors are retried and reported as retryable servic
   assert.match(body.error, /temporarily unavailable/i);
 });
 
-test("health endpoint confirms its configured backend is reachable", async () => {
+test("health endpoint verifies the same Supabase Auth user endpoint with a deliberately invalid probe token", async () => {
   const result = await handleOfflineAuthorization(new Request("https://worker.test/health"), env, async (input, init) => {
     const url = new URL(String(input));
-    assert.equal(url.pathname, "/auth/v1/settings");
+    assert.equal(url.pathname, "/auth/v1/user");
     assert.equal(init.method, "GET");
     assert.equal(init.headers.apikey, env.SUPABASE_PUBLISHABLE_KEY);
+    assert.equal(init.headers.Authorization, "Bearer offline-health-probe-invalid-token");
     assert.ok(init.signal instanceof AbortSignal);
-    return response({ external: { google: false } });
+    return response({ message: "Invalid token" }, 401);
   });
   const body = await result.json();
   assert.equal(result.status, 200);
@@ -192,12 +193,14 @@ test("health endpoint reports degraded when the backend cannot be reached", asyn
 test("health endpoint tolerates a trailing slash", async () => {
   const result = await handleOfflineAuthorization(new Request("https://worker.test/health/"), env, async (input, init) => {
     const url = new URL(String(input));
-    assert.equal(url.pathname, "/auth/v1/settings");
+    assert.equal(url.pathname, "/auth/v1/user");
+    assert.equal(init.headers.Authorization, "Bearer offline-health-probe-invalid-token");
     assert.ok(init.signal instanceof AbortSignal);
-    return response({ external: { google: false } });
+    return response({ message: "Invalid token" }, 401);
   });
   const body = await result.json();
   assert.equal(result.status, 200);
   assert.equal(body.status, "ok");
 });
+
 

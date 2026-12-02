@@ -103,17 +103,23 @@ async function handleHealth(env, fetchImpl, cors) {
   try {
     const response = await fetchWithRetry(
       fetchImpl,
-      new URL("/auth/v1/settings", backend.origin),
+      new URL("/auth/v1/user", backend.origin),
       {
         method: "GET",
-        headers: { apikey: publishableKey, Accept: "application/json" },
+        headers: {
+          Authorization: "Bearer offline-health-probe-invalid-token",
+          apikey: publishableKey,
+          Accept: "application/json"
+        },
         cache: "no-store",
         redirect: "error"
       },
       8000
     );
-    if (!response.ok) {
-      console.warn("Offline authorization backend health check failed", { status: response.status });
+    // Supabase Auth returns 401 for this deliberately invalid probe token.
+    // That proves the same /auth/v1/user endpoint used by real downloads is reachable.
+    if (response.status !== 401) {
+      console.warn("Offline authorization backend health check returned an unexpected status", { status: response.status });
       return json({ status: "degraded", service: SERVICE_NAME }, 503, cors);
     }
     return json({ status: "ok", service: SERVICE_NAME }, 200, cors);
