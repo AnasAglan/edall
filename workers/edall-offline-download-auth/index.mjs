@@ -107,7 +107,7 @@ async function handleHealth(env, fetchImpl, cors) {
       {
         method: "GET",
         headers: {
-          Authorization: "Bearer offline-health-probe-invalid-token",
+          Authorization: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInN1YiI6IjExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSIsImF1ZCI6ImF1dGhlbnRpY2F0ZWQiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImV4cCI6NDEwMjQ0NDgwMH0.aW52YWxpZC1zaWduYXR1cmU",
           apikey: publishableKey,
           Accept: "application/json"
         },
@@ -119,8 +119,25 @@ async function handleHealth(env, fetchImpl, cors) {
     // Supabase Auth returns 401 for this deliberately invalid probe token.
     // That proves the same /auth/v1/user endpoint used by real downloads is reachable.
     if (response.status !== 401) {
-      console.warn("Offline authorization backend health check returned an unexpected status", { status: response.status });
-      return json({ status: "degraded", service: SERVICE_NAME, upstream_status: response.status }, 503, cors);
+      const upstreamBody = await readJson(response.clone());
+      const candidateMessage = [upstreamBody?.message, upstreamBody?.msg, upstreamBody?.error_description, upstreamBody?.error]
+        .find(value => typeof value === "string" && value.trim());
+      const upstreamMessage = typeof candidateMessage === "string"
+        ? candidateMessage
+            .replace(/Bearer\\s+[^\\s,;]+/gi, "Bearer [redacted]")
+            .replace(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g, "[redacted]")
+            .slice(0, 180)
+        : undefined;
+      console.warn("Offline authorization backend health check returned an unexpected status", {
+        status: response.status,
+        ...(upstreamMessage ? { message: upstreamMessage } : {})
+      });
+      return json({
+        status: "degraded",
+        service: SERVICE_NAME,
+        upstream_status: response.status,
+        ...(upstreamMessage ? { upstream_message: upstreamMessage } : {})
+      }, 503, cors);
     }
     return json({ status: "ok", service: SERVICE_NAME }, 200, cors);
   } catch (error) {
