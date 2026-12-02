@@ -134,7 +134,7 @@ export async function handleOfflineAuthorization(request, env, fetchImpl = fetch
     return json({ code: "ORIGIN_NOT_ALLOWED", error: "Origin is not allowed for this backend." }, 403, cors);
   }
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  if (request.method === "GET" && new URL(request.url).pathname === "/health") {
+  if (request.method === "GET" && /(?:^|\\/)health\\/?$/i.test(new URL(request.url).pathname)) {
     return handleHealth(env, fetchImpl, cors);
   }
   if (request.method !== "POST") {
