@@ -3171,6 +3171,51 @@ word-spacing: normal !important;
         window.openNativeOfflineLibrary = function() {
             return window.openYouTubeOfflineLibrary();
         };
+
+        // Native-app download shortcut: keep it visible above the platform UI.
+        (function installNativeDownloadsShortcut() {
+            const bridge = window.edallDesktop;
+            if (!bridge || bridge.isDesktop !== true) return;
+            const install = () => {
+                if (!document.body || document.getElementById('edNativeDownloadsShortcut')) return;
+                const button = document.createElement('button');
+                button.id = 'edNativeDownloadsShortcut';
+                button.type = 'button';
+                const isArabic = String(document.documentElement.lang || '').toLowerCase().startsWith('ar');
+                button.setAttribute('aria-label', isArabic ? 'التنزيلات' : 'Downloads');
+                button.title = isArabic ? 'التنزيلات' : 'Downloads';
+                button.innerHTML = '<i class="fas fa-download" aria-hidden="true"></i>';
+                button.style.cssText = [
+                    'position:fixed',
+                    'top:calc(env(safe-area-inset-top, 0px) + 12px)',
+                    'left:14px',
+                    'z-index:2147483646',
+                    'width:46px',
+                    'height:46px',
+                    'display:flex',
+                    'align-items:center',
+                    'justify-content:center',
+                    'border:1px solid rgba(148,163,184,.35)',
+                    'border-radius:14px',
+                    'background:rgba(20,33,55,.96)',
+                    'color:#fff',
+                    'font-size:18px',
+                    'box-shadow:0 8px 24px rgba(0,0,0,.28)',
+                    'cursor:pointer',
+                    '-webkit-tap-highlight-color:transparent'
+                ].join(';');
+                button.addEventListener('click', () => {
+                    if (typeof window.openYouTubeOfflineLibrary === 'function') {
+                        window.openYouTubeOfflineLibrary();
+                    }
+                });
+                document.body.appendChild(button);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
+            else install();
+            const observer = new MutationObserver(install);
+            observer.observe(document.documentElement, { childList: true, subtree: true });
+        })();
         // ---- Video watermark (student identifier) --------------------------
 function getWatermarkText() {
     const u = window.currentUser || (typeof currentUser !== 'undefined' ? currentUser : null);
@@ -3625,7 +3670,7 @@ const originalBodyOverflow = document.body.style.overflow;
                 if (!separate || switching || disposed || video.paused) return;
                 audio.playbackRate = video.playbackRate;
                 if (Math.abs(audio.currentTime - video.currentTime) > .25) audio.currentTime = video.currentTime;
-                audio.play().catch(() => { if (!disposed && !video.paused) { video.pause(); fail(); } });
+                audio.play().catch(error => { if (!disposed && !video.paused) { console.warn('[ED-ALL] Audio track could not resume; keeping video playback running:', error); audio.pause(); } });
             };
             const waitForMetadata = (element, label) => new Promise((resolve, reject) => {
                 if (element.readyState >= 1) { resolve(); return; }
@@ -3752,13 +3797,14 @@ const originalBodyOverflow = document.body.style.overflow;
             listen(video, 'waiting', () => audio.pause());
             listen(video, 'seeking', () => audio.pause());
             listen(video, 'seeked', playAudio);
-            listen(video, 'timeupdate', () => { if (separate && !switching && !video.paused && Math.abs(audio.currentTime - video.currentTime) > .25) audio.currentTime = video.currentTime; });
+            listen(video, 'timeupdate', () => { if (separate && !switching && !video.paused && !audio.paused && Math.abs(audio.currentTime - video.currentTime) > .9) { try { audio.currentTime = video.currentTime; } catch (_) {} } });
             listen(video, 'ratechange', () => { audio.playbackRate = video.playbackRate; });
             listen(video, 'volumechange', () => { audio.volume = video.volume; audio.muted = video.muted; });
             listen(video, 'ended', () => audio.pause());
-            listen(audio, 'waiting', () => { if (separate && !switching && !video.paused) video.pause(); });
+            listen(audio, 'waiting', () => { if (separate && !switching && !video.paused) audio.pause(); });
+            listen(audio, 'canplay', () => { if (separate && !switching && !disposed && !video.paused) { try { if (Math.abs(audio.currentTime - video.currentTime) > .4) audio.currentTime = video.currentTime; } catch (_) {} audio.play().catch(error => console.warn('[ED-ALL] Audio track resume deferred:', error)); } });
             listen(video, 'error', () => { if (!switching) renew().catch(() => {}); });
-            listen(audio, 'error', () => { if (separate && !switching) renew().catch(() => {}); });
+            listen(audio, 'error', () => { if (separate && !switching) { audio.pause(); console.warn('[ED-ALL] Separate audio track failed; video playback continues.'); } });
             try {
                 bundle = await bridge.getYoutubeFormats(vid, false);
                 if (disposed) return;
