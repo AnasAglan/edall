@@ -124,8 +124,8 @@ async function handleHealth(env, fetchImpl, cors) {
         .find(value => typeof value === "string" && value.trim());
       const upstreamMessage = typeof candidateMessage === "string"
         ? candidateMessage
-            .replace(/Bearer\\s+[^\\s,;]+/gi, "Bearer [redacted]")
-            .replace(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g, "[redacted]")
+            .replace(/Bearer\s+[^\s,;]+/gi, "Bearer [redacted]")
+            .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[redacted]")
             .slice(0, 180)
         : undefined;
       console.warn("Offline authorization backend health check returned an unexpected status", {
