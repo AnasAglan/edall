@@ -189,3 +189,15 @@ test("health endpoint reports degraded when the backend cannot be reached", asyn
   assert.equal(body.status, "degraded");
 });
 
+test("health endpoint tolerates a trailing slash", async () => {
+  const result = await handleOfflineAuthorization(new Request("https://worker.test/health/"), env, async (input, init) => {
+    const url = new URL(String(input));
+    assert.equal(url.pathname, "/auth/v1/settings");
+    assert.ok(init.signal instanceof AbortSignal);
+    return response({ external: { google: false } });
+  });
+  const body = await result.json();
+  assert.equal(result.status, 200);
+  assert.equal(body.status, "ok");
+});
+

@@ -91,7 +91,10 @@ jobs:
           endpoint="https://edall-offline-download-auth-staging.anasaglan2011.workers.dev"
           staging_origin="https://id-preview--c65d2fd9-1c85-479f-9347-d54b6341e6a7.lovable.app"
           production_origin="https://edall.lovable.app"
-          health="$(curl --fail --silent --show-error --max-time 15 "$endpoint/health")"
+          health_status="$(curl --silent --show-error --max-time 15 --output "$RUNNER_TEMP/offline-health.json" --write-out "%{http_code}" "$endpoint/health")"
+          cat "$RUNNER_TEMP/offline-health.json"
+          [[ "$health_status" == "200" ]]
+          health="$(cat "$RUNNER_TEMP/offline-health.json")"
           echo "$health" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.status!=="ok"||x.service!=="edall-offline-download-auth")process.exit(1);console.log("Staging authorization backend:",x.status);});'
           staging_status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" -X OPTIONS "$endpoint/" -H "Origin: $staging_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type")"
           production_status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" -X OPTIONS "$endpoint/" -H "Origin: $production_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type")"
@@ -118,7 +121,10 @@ jobs:
           endpoint="https://edall-offline-download-auth.anasaglan2011.workers.dev"
           production_origin="https://edall.lovable.app"
           staging_origin="https://id-preview--c65d2fd9-1c85-479f-9347-d54b6341e6a7.lovable.app"
-          health="$(curl --fail --silent --show-error --max-time 15 "$endpoint/health")"
+          health_status="$(curl --silent --show-error --max-time 15 --output "$RUNNER_TEMP/offline-health.json" --write-out "%{http_code}" "$endpoint/health")"
+          cat "$RUNNER_TEMP/offline-health.json"
+          [[ "$health_status" == "200" ]]
+          health="$(cat "$RUNNER_TEMP/offline-health.json")"
           echo "$health" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.status!=="ok"||x.service!=="edall-offline-download-auth")process.exit(1);console.log("Production authorization backend:",x.status);});'
           production_status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" -X OPTIONS "$endpoint/" -H "Origin: $production_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type")"
           staging_status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" -X OPTIONS "$endpoint/" -H "Origin: $staging_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type")"
