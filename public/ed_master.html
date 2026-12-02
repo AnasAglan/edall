@@ -3181,8 +3181,9 @@ word-spacing: normal !important;
                 const button = document.createElement('button');
                 button.id = 'edNativeDownloadsShortcut';
                 button.type = 'button';
-                button.setAttribute('aria-label', currentLanguage === 'ar' ? 'التنزيلات' : 'Downloads');
-                button.title = currentLanguage === 'ar' ? 'التنزيلات' : 'Downloads';
+                const isArabic = String(document.documentElement.lang || '').toLowerCase().startsWith('ar');
+                button.setAttribute('aria-label', isArabic ? 'التنزيلات' : 'Downloads');
+                button.title = isArabic ? 'التنزيلات' : 'Downloads';
                 button.innerHTML = '<i class="fas fa-download" aria-hidden="true"></i>';
                 button.style.cssText = [
                     'position:fixed',
@@ -3803,7 +3804,7 @@ const originalBodyOverflow = document.body.style.overflow;
             listen(audio, 'waiting', () => { if (separate && !switching && !video.paused) audio.pause(); });
             listen(audio, 'canplay', () => { if (separate && !switching && !disposed && !video.paused) { try { if (Math.abs(audio.currentTime - video.currentTime) > .4) audio.currentTime = video.currentTime; } catch (_) {} audio.play().catch(error => console.warn('[ED-ALL] Audio track resume deferred:', error)); } });
             listen(video, 'error', () => { if (!switching) renew().catch(() => {}); });
-            listen(audio, 'error', () => { if (separate && !switching) renew().catch(() => {}); });
+            listen(audio, 'error', () => { if (separate && !switching) { audio.pause(); console.warn('[ED-ALL] Separate audio track failed; video playback continues.'); } });
             try {
                 bundle = await bridge.getYoutubeFormats(vid, false);
                 if (disposed) return;
