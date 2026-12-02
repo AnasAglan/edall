@@ -193,12 +193,14 @@ test("health endpoint reports degraded when the backend cannot be reached", asyn
 test("health endpoint tolerates a trailing slash", async () => {
   const result = await handleOfflineAuthorization(new Request("https://worker.test/health/"), env, async (input, init) => {
     const url = new URL(String(input));
-    assert.equal(url.pathname, "/auth/v1/settings");
+    assert.equal(url.pathname, "/auth/v1/user");
+    assert.equal(init.headers.Authorization, "Bearer offline-health-probe-invalid-token");
     assert.ok(init.signal instanceof AbortSignal);
-    return response({ external: { google: false } });
+    return response({ message: "Invalid token" }, 401);
   });
   const body = await result.json();
   assert.equal(result.status, 200);
   assert.equal(body.status, "ok");
 });
+
 
