@@ -165,7 +165,7 @@ test("health endpoint verifies the same Supabase Auth user endpoint with a delib
     assert.equal(url.pathname, "/auth/v1/user");
     assert.equal(init.method, "GET");
     assert.equal(init.headers.apikey, env.SUPABASE_PUBLISHABLE_KEY);
-    assert.equal(init.headers.Authorization, "Bearer offline-health-probe-invalid-token");
+    assert.equal(init.headers.Authorization, "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInN1YiI6IjExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSIsImF1ZCI6ImF1dGhlbnRpY2F0ZWQiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImV4cCI6NDEwMjQ0NDgwMH0.aW52YWxpZC1zaWduYXR1cmU");
     assert.ok(init.signal instanceof AbortSignal);
     return response({ message: "Invalid token" }, 401);
   });
@@ -180,7 +180,7 @@ test("health endpoint reports the upstream HTTP status without exposing backend 
   const result = await handleOfflineAuthorization(new Request("https://worker.test/health"), env, async (input, init) => {
     const url = new URL(String(input));
     assert.equal(url.pathname, "/auth/v1/user");
-    assert.equal(init.headers.Authorization, "Bearer offline-health-probe-invalid-token");
+    assert.equal(init.headers.Authorization, "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInN1YiI6IjExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSIsImF1ZCI6ImF1dGhlbnRpY2F0ZWQiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImV4cCI6NDEwMjQ0NDgwMH0.aW52YWxpZC1zaWduYXR1cmU");
     return response({ message: "not exposed" }, 405);
   });
   const body = await result.json();
@@ -188,6 +188,20 @@ test("health endpoint reports the upstream HTTP status without exposing backend 
   assert.equal(body.status, "degraded");
   assert.equal(body.upstream_status, 405);
   assert.equal(body.message, undefined);
+});
+
+test("health endpoint reports a sanitized upstream 403 message", async () => {
+  const result = await handleOfflineAuthorization(new Request("https://worker.test/health"), env, async (input, init) => {
+    const url = new URL(String(input));
+    assert.equal(url.pathname, "/auth/v1/user");
+    assert.match(init.headers.Authorization, /^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+    return response({ message: "Invalid bearer token" }, 403);
+  });
+  const body = await result.json();
+  assert.equal(result.status, 503);
+  assert.equal(body.status, "degraded");
+  assert.equal(body.upstream_status, 403);
+  assert.equal(body.upstream_message, "Invalid Bearer [redacted]");
 });
 
 test("health endpoint reports degraded when the backend cannot be reached", async () => {
@@ -212,7 +226,7 @@ test("health endpoint tolerates a trailing slash", async () => {
   const result = await handleOfflineAuthorization(new Request("https://worker.test/health/"), env, async (input, init) => {
     const url = new URL(String(input));
     assert.equal(url.pathname, "/auth/v1/user");
-    assert.equal(init.headers.Authorization, "Bearer offline-health-probe-invalid-token");
+    assert.equal(init.headers.Authorization, "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInN1YiI6IjExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSIsImF1ZCI6ImF1dGhlbnRpY2F0ZWQiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImV4cCI6NDEwMjQ0NDgwMH0.aW52YWxpZC1zaWduYXR1cmU");
     assert.ok(init.signal instanceof AbortSignal);
     return response({ message: "Invalid token" }, 401);
   });
