@@ -201,7 +201,7 @@ test("health endpoint reports a sanitized upstream 403 message", async () => {
   assert.equal(result.status, 503);
   assert.equal(body.status, "degraded");
   assert.equal(body.upstream_status, 403);
-  assert.equal(body.upstream_message, "Invalid ***");
+  assert.equal(body.upstream_message, "Invalid Bearer [redacted]");
 });
 
 test("health endpoint reports degraded when the backend cannot be reached", async () => {
