@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { handleOfflineAuthorization, extractAuthorizedYouTubeId } from "./index.mjs";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -221,3 +222,9 @@ test("health endpoint tolerates a trailing slash", async () => {
 });
 
 
+
+
+test("Wrangler enables the fetch_redirect_error compatibility flag for strict upstream requests", () => {
+  const config = readFileSync(new URL("../../wrangler.offline-auth.toml", import.meta.url), "utf8");
+  assert.match(config, /compatibility_flags\s*=\s*\[\s*"nodejs_compat"\s*,\s*"fetch_redirect_error"\s*\]/);
+});
