@@ -120,12 +120,13 @@ async function handleHealth(env, fetchImpl, cors) {
     // That proves the same /auth/v1/user endpoint used by real downloads is reachable.
     if (response.status !== 401) {
       console.warn("Offline authorization backend health check returned an unexpected status", { status: response.status });
-      return json({ status: "degraded", service: SERVICE_NAME }, 503, cors);
+      return json({ status: "degraded", service: SERVICE_NAME, upstream_status: response.status }, 503, cors);
     }
     return json({ status: "ok", service: SERVICE_NAME }, 200, cors);
   } catch (error) {
-    console.error("Offline authorization backend health check threw", safeErrorDetails(error));
-    return json({ status: "degraded", service: SERVICE_NAME }, 503, cors);
+    const details = safeErrorDetails(error);
+    console.error("Offline authorization backend health check threw", details);
+    return json({ status: "degraded", service: SERVICE_NAME, error_type: details.errorName }, 503, cors);
   }
 }
 
