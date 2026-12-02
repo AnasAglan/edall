@@ -113,3 +113,79 @@ test("method and malformed bodies fail closed", async () => {
   }), env);
   assert.equal(malformed.status, 400);
 });
+
+test("authorization requests use AbortController signals", async () => {
+  const requests = [];
+  const fakeFetch = async (input, init) => {
+    const url = new URL(String(input));
+    requests.push({ url, signal: init.signal });
+    if (url.pathname === "/auth/v1/user") return response({ id: USER_ID });
+    if (url.pathname === "/rest/v1/lessons") return response([{ id: LESSON_ID, course_id: COURSE_ID }]);
+    if (url.pathname === "/rest/v1/lesson_videos") return response([{ video_url: "https://youtu.be/" + VIDEO_ID }]);
+    return response({}, 404);
+  };
+  const result = await handleOfflineAuthorization(new Request("https://worker.test", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + "x".repeat(64), "Content-Type": "application/json" },
+    body: JSON.stringify({ course_id: COURSE_ID, lesson_id: LESSON_ID, video_id: VIDEO_ID })
+  }), env, fakeFetch);
+  assert.equal(result.status, 200);
+  assert.equal(requests.length, 3);
+  for (const request of requests) assert.ok(request.signal instanceof AbortSignal);
+});
+
+test("transient upstream TypeErrors are retried and reported as retryable service errors", async () => {
+  let calls = 0;
+  const originalError = console.error;
+  console.error = () => {};
+  let result;
+  try {
+    result = await handleOfflineAuthorization(new Request("https://worker.test", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + "x".repeat(64), "Content-Type": "application/json" },
+      body: JSON.stringify({ course_id: COURSE_ID, lesson_id: LESSON_ID, video_id: VIDEO_ID })
+    }), env, async () => {
+      calls += 1;
+      throw new TypeError("temporary upstream connection failure");
+    });
+  } finally {
+    console.error = originalError;
+  }
+  const body = await result.json();
+  assert.equal(calls, 2);
+  assert.equal(result.status, 503);
+  assert.equal(body.code, "AUTHORIZATION_UPSTREAM_FAILURE");
+  assert.match(body.error, /temporarily unavailable/i);
+});
+
+test("health endpoint confirms its configured backend is reachable", async () => {
+  const result = await handleOfflineAuthorization(new Request("https://worker.test/health"), env, async (input, init) => {
+    const url = new URL(String(input));
+    assert.equal(url.pathname, "/auth/v1/settings");
+    assert.equal(init.method, "GET");
+    assert.equal(init.headers.apikey, env.SUPABASE_PUBLISHABLE_KEY);
+    assert.ok(init.signal instanceof AbortSignal);
+    return response({ external: { google: false } });
+  });
+  const body = await result.json();
+  assert.equal(result.status, 200);
+  assert.equal(body.status, "ok");
+  assert.equal(body.service, "edall-offline-download-auth");
+});
+
+test("health endpoint reports degraded when the backend cannot be reached", async () => {
+  const originalError = console.error;
+  console.error = () => {};
+  let result;
+  try {
+    result = await handleOfflineAuthorization(new Request("https://worker.test/health"), env, async () => {
+      throw new TypeError("temporary connection failure");
+    });
+  } finally {
+    console.error = originalError;
+  }
+  const body = await result.json();
+  assert.equal(result.status, 503);
+  assert.equal(body.status, "degraded");
+});
+

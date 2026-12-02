@@ -69,3 +69,57 @@ jobs:
           [[ "$staging_status" == "204" ]]
           [[ "$production_status" == "403" ]]
           [[ "$unauthenticated_status" == "405" ]]
+
+  deploy-staging:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy authorization Worker to Staging
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: npm
+          command: deploy --config wrangler.offline-auth.toml --env staging
+      - name: Verify Staging backend health and origin isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="https://edall-offline-download-auth-staging.anasaglan2011.workers.dev"
+          staging_origin="https://id-preview--c65d2fd9-1c85-479f-9347-d54b6341e6a7.lovable.app"
+          production_origin="https://edall.lovable.app"
+          health="$(curl --fail --silent --show-error --max-time 15 "$endpoint/health")"
+          echo "$health" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.status!=="ok"||x.service!=="edall-offline-download-auth")process.exit(1);console.log("Staging authorization backend:",x.status);});'
+          staging_status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" -X OPTIONS "$endpoint/" -H "Origin: $staging_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type")"
+          production_status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" -X OPTIONS "$endpoint/" -H "Origin: $production_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type")"
+          [[ "$staging_status" == "204" && "$production_status" == "403" ]]
+
+  deploy-production:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy authorization Worker to Production
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: npm
+          command: deploy --config wrangler.offline-auth.toml
+      - name: Verify Production backend health and origin isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="https://edall-offline-download-auth.anasaglan2011.workers.dev"
+          production_origin="https://edall.lovable.app"
+          staging_origin="https://id-preview--c65d2fd9-1c85-479f-9347-d54b6341e6a7.lovable.app"
+          health="$(curl --fail --silent --show-error --max-time 15 "$endpoint/health")"
+          echo "$health" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.status!=="ok"||x.service!=="edall-offline-download-auth")process.exit(1);console.log("Production authorization backend:",x.status);});'
+          production_status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" -X OPTIONS "$endpoint/" -H "Origin: $production_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type")"
+          staging_status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" -X OPTIONS "$endpoint/" -H "Origin: $staging_origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type")"
+          [[ "$production_status" == "204" && "$staging_status" == "403" ]]
