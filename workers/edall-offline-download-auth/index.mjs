@@ -126,7 +126,12 @@ async function handleHealth(env, fetchImpl, cors) {
   } catch (error) {
     const details = safeErrorDetails(error);
     console.error("Offline authorization backend health check threw", details);
-    return json({ status: "degraded", service: SERVICE_NAME, error_type: details.errorName }, 503, cors);
+    return json({
+      status: "degraded",
+      service: SERVICE_NAME,
+      error_type: details.errorName,
+      error_message: details.errorMessage
+    }, 503, cors);
   }
 }
 
