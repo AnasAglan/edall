@@ -190,6 +190,21 @@ test("health endpoint reports the upstream HTTP status without exposing backend 
   assert.equal(body.message, undefined);
 });
 
+test("health endpoint accepts Lovable Auth's explicit invalid-signature 403 as healthy", async () => {
+  const result = await handleOfflineAuthorization(new Request("https://worker.test/health"), env, async (input, init) => {
+    const url = new URL(String(input));
+    assert.equal(url.pathname, "/auth/v1/user");
+    assert.match(init.headers.Authorization, /^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+    return response({
+      message: "invalid JWT: unable to parse or verify signature, token signature is invalid: signature is invalid"
+    }, 403);
+  });
+  const body = await result.json();
+  assert.equal(result.status, 200);
+  assert.equal(body.status, "ok");
+  assert.equal(body.service, "edall-offline-download-auth");
+});
+
 test("health endpoint reports a sanitized upstream 403 message", async () => {
   const result = await handleOfflineAuthorization(new Request("https://worker.test/health"), env, async (input, init) => {
     const url = new URL(String(input));
