@@ -174,6 +174,21 @@ test("health endpoint verifies the same Supabase Auth user endpoint with a delib
   assert.equal(body.service, "edall-offline-download-auth");
 });
 
+
+test("health endpoint reports the upstream HTTP status without exposing backend details", async () => {
+  const result = await handleOfflineAuthorization(new Request("https://worker.test/health"), env, async (input, init) => {
+    const url = new URL(String(input));
+    assert.equal(url.pathname, "/auth/v1/user");
+    assert.equal(init.headers.Authorization, "Bearer offline-health-probe-invalid-token");
+    return response({ message: "not exposed" }, 405);
+  });
+  const body = await result.json();
+  assert.equal(result.status, 503);
+  assert.equal(body.status, "degraded");
+  assert.equal(body.upstream_status, 405);
+  assert.equal(body.message, undefined);
+});
+
 test("health endpoint reports degraded when the backend cannot be reached", async () => {
   const originalError = console.error;
   console.error = () => {};
@@ -188,6 +203,7 @@ test("health endpoint reports degraded when the backend cannot be reached", asyn
   const body = await result.json();
   assert.equal(result.status, 503);
   assert.equal(body.status, "degraded");
+  assert.equal(body.error_type, "TypeError");
 });
 
 test("health endpoint tolerates a trailing slash", async () => {
