@@ -116,12 +116,16 @@ async function handleHealth(env, fetchImpl, cors) {
       },
       8000
     );
-    // Supabase Auth returns 401 for this deliberately invalid probe token.
-    // That proves the same /auth/v1/user endpoint used by real downloads is reachable.
-    if (response.status !== 401) {
-      const upstreamBody = await readJson(response.clone());
-      const candidateMessage = [upstreamBody?.message, upstreamBody?.msg, upstreamBody?.error_description, upstreamBody?.error]
-        .find(value => typeof value === "string" && value.trim());
+    const upstreamBody = response.status === 403 ? await readJson(response.clone()) : null;
+    const candidateMessage = [upstreamBody?.message, upstreamBody?.msg, upstreamBody?.error_description, upstreamBody?.error]
+      .find(value => typeof value === "string" && value.trim());
+    // This Lovable Cloud Auth deployment reports 403 (rather than 401) when it
+    // validates this deliberately invalid-signature JWT. That specific rejection
+    // proves /auth/v1/user is reachable and performing JWT verification.
+    const expectedInvalidSignatureRejection = response.status === 403 &&
+      typeof candidateMessage === "string" &&
+      /invalid jwt.*signature.*invalid/i.test(candidateMessage);
+    if (response.status !== 401 && !expectedInvalidSignatureRejection) {
       const upstreamMessage = typeof candidateMessage === "string"
         ? candidateMessage
             .replace(/Bearer\s+[^\s,;]+/gi, "Bearer [redacted]")
