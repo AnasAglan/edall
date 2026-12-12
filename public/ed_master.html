@@ -3693,6 +3693,246 @@ if (existingWatermark && !layerHost.contains(existingWatermark)) {
                 }
                 .edv-wrap:-webkit-full-screen .plyr__controls { position: absolute !important; left: 0; right: 0; bottom: 0; }
 
+                /* ED-ALL premium Plyr skin: preserve the platform palette in light and dark modes. */
+                .edv-wrap {
+                    border-radius: 18px;
+                    border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+                    background: #080d17;
+                    box-shadow: 0 18px 46px rgba(2, 6, 23, .24), 0 3px 12px rgba(2, 6, 23, .12);
+                    isolation: isolate;
+                }
+                .edv-wrap .plyr {
+                    color: #fff;
+                    font-family: inherit;
+                    border-radius: inherit;
+                    background: #080d17;
+                }
+                .edv-wrap .plyr__video-wrapper,
+                .edv-wrap .plyr__video-embed {
+                    background: radial-gradient(ellipse at 50% 38%, #17243a 0%, #080d17 72%);
+                }
+                .edv-wrap .plyr__controls {
+                    padding: 12px 15px max(12px, env(safe-area-inset-bottom)) !important;
+                    gap: 4px;
+                    background: linear-gradient(0deg, rgba(5, 10, 20, .98), rgba(5, 10, 20, .82) 70%, transparent) !important;
+                    backdrop-filter: blur(14px);
+                }
+                .edv-wrap .plyr__control {
+                    border-radius: 10px;
+                    transition: background .18s ease, transform .18s ease, color .18s ease;
+                }
+                .edv-wrap .plyr__control:hover,
+                .edv-wrap .plyr__control[aria-expanded="true"] {
+                    color: #fff !important;
+                    background: linear-gradient(135deg, var(--primary), var(--accent)) !important;
+                }
+                .edv-wrap .plyr__control--overlaid {
+                    display: grid;
+                    place-items: center;
+                    width: 76px;
+                    height: 76px;
+                    border: 1px solid rgba(255,255,255,.35);
+                    border-radius: 24px;
+                    color: #fff !important;
+                    background: linear-gradient(135deg, var(--primary), var(--accent)) !important;
+                    box-shadow: 0 14px 40px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.25);
+                    transition: transform .2s ease, box-shadow .2s ease;
+                }
+                .edv-wrap .plyr__control--overlaid:hover {
+                    transform: translateY(-2px) scale(1.04);
+                    box-shadow: 0 18px 48px rgba(0,0,0,.46), inset 0 1px 0 rgba(255,255,255,.3);
+                }
+                .edv-wrap .plyr__progress input[type="range"],
+                .edv-wrap .plyr__volume input[type="range"] {
+                    color: var(--primary);
+                }
+                .edv-wrap .plyr__progress__buffer {
+                    color: rgba(255,255,255,.28);
+                }
+                .edv-wrap .plyr__time {
+                    color: rgba(255,255,255,.82);
+                    font-variant-numeric: tabular-nums;
+                }
+                .edv-wrap .plyr__menu__container {
+                    max-height: min(70vh, 440px);
+                    overflow-y: auto;
+                    padding: 6px;
+                    border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+                    border-radius: 15px;
+                    color: var(--text);
+                    background: var(--card);
+                    box-shadow: 0 18px 48px rgba(2, 6, 23, .32);
+                }
+                .edv-wrap .plyr__menu__container .plyr__control {
+                    border-radius: 9px;
+                }
+                .edv-wrap .plyr__tooltip {
+                    border: 1px solid rgba(255,255,255,.1);
+                    border-radius: 8px;
+                    color: var(--text);
+                    background: var(--card);
+                    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+                }
+
+                /* Native encrypted-download dialog */
+                .ed-native-quality-card,
+                .ed-native-download-card {
+                    width: min(100%, 520px);
+                    margin: 0 auto;
+                    padding: 8px 4px 4px;
+                    color: var(--text);
+                }
+                .ed-native-quality-icon,
+                .ed-native-download-lock {
+                    display: grid;
+                    place-items: center;
+                    flex: 0 0 auto;
+                    width: 54px;
+                    height: 54px;
+                    border-radius: 17px;
+                    color: #fff;
+                    font-size: 21px;
+                    background: linear-gradient(135deg, var(--primary), var(--accent));
+                    box-shadow: 0 10px 25px color-mix(in srgb, var(--accent) 25%, transparent);
+                }
+                .ed-native-quality-icon { margin: 0 auto 14px; }
+                .ed-native-quality-card h3 {
+                    margin: 0 0 9px;
+                    text-align: center;
+                    font-size: 1.22rem;
+                    font-weight: 900;
+                }
+                .ed-native-quality-card p {
+                    margin: 0 auto 18px;
+                    max-width: 440px;
+                    color: var(--text-muted);
+                    line-height: 1.75;
+                    text-align: center;
+                    font-size: .94rem;
+                }
+                .ed-native-quality-card label {
+                    display: block;
+                    margin: 0 0 8px;
+                    font-weight: 800;
+                }
+                .ed-native-quality-card select {
+                    width: 100%;
+                    min-height: 50px;
+                    margin: 0;
+                    border: 1px solid var(--border);
+                    border-radius: 13px;
+                    color: var(--text);
+                    background: var(--card);
+                    font: inherit;
+                }
+                .ed-native-quality-actions,
+                .ed-native-download-actions {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 9px;
+                    margin-top: 17px;
+                }
+                .ed-native-quality-actions > button,
+                .ed-native-download-actions > button {
+                    flex: 1 1 145px;
+                    min-height: 45px;
+                }
+                .ed-native-download-top {
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    margin-bottom: 18px;
+                }
+                .ed-native-download-heading { min-width: 0; }
+                .ed-native-download-heading h3 {
+                    margin: 0 0 5px;
+                    font-size: 1.14rem;
+                    font-weight: 900;
+                }
+                .ed-native-download-heading p {
+                    margin: 0;
+                    color: var(--text-muted);
+                    font-size: .83rem;
+                    line-height: 1.55;
+                }
+                .ed-native-download-status {
+                    margin: 12px 0 4px;
+                    font-size: .98rem;
+                    font-weight: 850;
+                }
+                .ed-native-download-stage {
+                    min-height: 22px;
+                    color: var(--text-muted);
+                    font-size: .83rem;
+                }
+                .ed-native-download-track {
+                    width: 100%;
+                    height: 11px;
+                    margin: 13px 0 15px;
+                    overflow: hidden;
+                    border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+                    border-radius: 999px;
+                    background: color-mix(in srgb, var(--text) 9%, transparent);
+                }
+                .ed-native-download-track-fill {
+                    width: 0;
+                    height: 100%;
+                    border-radius: inherit;
+                    background: linear-gradient(90deg, var(--primary), var(--accent));
+                    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 44%, transparent);
+                    transition: width .28s ease;
+                }
+                .ed-native-download-track-fill.is-indeterminate {
+                    width: 34% !important;
+                    animation: edNativeDownloadPulse 1.25s ease-in-out infinite alternate;
+                }
+                @keyframes edNativeDownloadPulse {
+                    from { transform: translateX(-35%); opacity: .65; }
+                    to { transform: translateX(220%); opacity: 1; }
+                }
+                .ed-native-download-metrics {
+                    display: grid;
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 8px;
+                }
+                .ed-native-download-metrics > div {
+                    min-width: 0;
+                    padding: 11px 10px;
+                    border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+                    border-radius: 12px;
+                    background: color-mix(in srgb, var(--card-light) 84%, transparent);
+                }
+                .ed-native-download-metrics small,
+                .ed-native-download-metrics strong {
+                    display: block;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+                .ed-native-download-metrics small {
+                    margin-bottom: 5px;
+                    color: var(--text-muted);
+                    font-size: .72rem;
+                }
+                .ed-native-download-metrics strong {
+                    font-size: .91rem;
+                    font-weight: 900;
+                    font-variant-numeric: tabular-nums;
+                }
+                .ed-native-download-footer {
+                    display: flex;
+                    justify-content: center;
+                    margin-top: 12px;
+                }
+                @media (max-width: 560px) {
+                    .edv-wrap { border-radius: 12px; }
+                    .edv-wrap .plyr__controls { padding: 8px 7px max(8px, env(safe-area-inset-bottom)) !important; gap: 1px; }
+                    .edv-wrap .plyr__control--overlaid { width: 62px; height: 62px; border-radius: 20px; }
+                    .ed-native-download-metrics { gap: 5px; }
+                    .ed-native-download-metrics > div { padding: 9px 7px; }
+                    .ed-native-download-metrics strong { font-size: .78rem; }
+                }
+
             `;
             document.head.appendChild(style);
         }
