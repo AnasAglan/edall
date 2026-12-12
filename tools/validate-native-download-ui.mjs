@@ -19,14 +19,14 @@ for (const marker of required) {
   }
 }
 
-const pattern = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
+const pattern = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 let checked = 0;
 let skipped = 0;
 let match;
 while ((match = pattern.exec(html)) !== null) {
   const attributes = match[1] || '';
   const source = match[2] || '';
-  if (/\\bsrc\\s*=/i.test(attributes) || /\\btype\\s*=\\s*["']module["']/i.test(attributes)) {
+  if (/\bsrc\s*=/i.test(attributes) || /\btype\s*=\s*["']module["']/i.test(attributes)) {
     skipped++;
     continue;
   }
