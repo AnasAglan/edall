@@ -3038,6 +3038,183 @@ word-spacing: normal !important;
             return wrapVideoWithAppDownload(markup);
         }
 
+        const _edNativeBytes = value => {
+            const bytes = Math.max(0, Number(value) || 0);
+            if (bytes < 1024) return Math.round(bytes) + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+            return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+        };
+        const _edNativeSpeed = value => {
+            const bytes = Math.max(0, Number(value) || 0);
+            if (bytes < 1024) return Math.round(bytes) + ' B/s';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB/s';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB/s';
+        };
+        const _edNativeDownloadText = (key, fallback) => {
+            const ar = currentLanguage === 'ar';
+            const values = {
+                title: ar ? 'التنزيل المشفّر' : 'Encrypted download',
+                preparing: ar ? 'جارٍ تجهيز مسارات الفيديو والصوت...' : 'Preparing video and audio streams...',
+                downloading: ar ? 'جارٍ تنزيل الملفات وتشفيرها' : 'Downloading and encrypting media',
+                paused: ar ? 'التنزيل متوقف مؤقتًا' : 'Download paused',
+                complete: ar ? 'اكتمل التنزيل بنجاح' : 'Download completed successfully',
+                failed: ar ? 'تعذر إكمال التنزيل' : 'Download could not be completed',
+                percent: ar ? 'نسبة الاكتمال' : 'Completion',
+                size: ar ? 'الحجم المنزّل' : 'Downloaded',
+                speed: ar ? 'السرعة' : 'Speed',
+                unknown: ar ? 'جارٍ حساب الحجم' : 'Calculating size',
+                pause: ar ? 'إيقاف مؤقت' : 'Pause',
+                resume: ar ? 'استئناف' : 'Resume',
+                cancel: ar ? 'إلغاء التنزيل' : 'Cancel download',
+                close: ar ? 'إغلاق' : 'Close',
+                saved: ar ? 'فتح التنزيلات المحفوظة' : 'Open saved downloads',
+                encrypted: ar ? 'الصورة والصوت محفوظان كلٌ على حدة بتشفير محمي.' : 'Video and audio are stored as separate protected encrypted tracks.',
+                video: ar ? 'مسار الصورة' : 'Video track',
+                audio: ar ? 'مسار الصوت' : 'Audio track',
+                retry: ar ? 'إعادة محاولة الاتصال...' : 'Retrying the media connection...',
+                expired: ar ? 'انتهت صلاحية رابط المصدر؛ جارٍ تحديثه...' : 'Refreshing an expired media link...',
+                success: ar ? 'تم حفظ الفيديو والصوت مشفّرين على الجهاز.' : 'Video and audio have been saved encrypted on this device.'
+            };
+            return values[key] || fallback || key;
+        };
+
+        function _edRenderNativeDownloadProgress(snapshot, state) {
+            const root = document.getElementById('edNativeDownloadProgress');
+            if (!root) return;
+            const job = snapshot || {};
+            const status = String(job.status || state.status || 'preparing');
+            const total = Number(job.totalBytes) || 0;
+            const bytes = Number(job.bytesDownloaded) || 0;
+            const percent = total > 0
+                ? Math.max(0, Math.min(100, Number(job.percent) || Math.floor(bytes * 100 / total)))
+                : null;
+            const progress = root.querySelector('[data-role="progress"]');
+            const pct = root.querySelector('[data-role="percent"]');
+            const size = root.querySelector('[data-role="size"]');
+            const speed = root.querySelector('[data-role="speed"]');
+            const statusText = root.querySelector('[data-role="status"]');
+            const stage = root.querySelector('[data-role="stage"]');
+            const bar = root.querySelector('[data-role="bar"]');
+            const pause = root.querySelector('[data-action="pause"]');
+            if (progress) progress.textContent = percent === null ? _edNativeDownloadText('unknown') : percent + '%';
+            if (pct) pct.textContent = percent === null ? '—' : percent + '%';
+            if (size) size.textContent = total > 0
+                ? _edNativeBytes(bytes) + ' / ' + _edNativeBytes(total)
+                : _edNativeBytes(bytes);
+            if (speed) speed.textContent = _edNativeSpeed(job.speedBytesPerSecond);
+            if (statusText) statusText.textContent = status === 'paused'
+                ? _edNativeDownloadText('paused')
+                : status === 'completed'
+                    ? _edNativeDownloadText('complete')
+                    : status === 'failed' || status === 'cancelled'
+                        ? _edNativeDownloadText('failed')
+                        : state.started ? _edNativeDownloadText('downloading') : _edNativeDownloadText('preparing');
+            if (stage) {
+                const stageName = String(job.stage || state.stage || 'preparing');
+                stage.textContent = stageName.indexOf('retry') >= 0
+                    ? _edNativeDownloadText('retry')
+                    : stageName.indexOf('audio') >= 0
+                        ? _edNativeDownloadText('audio')
+                        : stageName.indexOf('video') >= 0
+                            ? _edNativeDownloadText('video')
+                            : _edNativeDownloadText('preparing');
+            }
+            if (bar) {
+                bar.style.width = percent === null ? (bytes > 0 ? '12%' : '3%') : percent + '%';
+                bar.classList.toggle('is-indeterminate', percent === null);
+                bar.setAttribute('aria-valuenow', percent === null ? '0' : String(percent));
+            }
+            if (pause) {
+                pause.disabled = ['completed', 'failed', 'cancelled'].includes(status);
+                pause.textContent = status === 'paused'
+                    ? _edNativeDownloadText('resume')
+                    : _edNativeDownloadText('pause');
+                pause.dataset.mode = status === 'paused' ? 'resume' : 'pause';
+            }
+            const cancel = root.querySelector('[data-action="cancel"]');
+            if (cancel) cancel.disabled = ['completed', 'failed', 'cancelled'].includes(status);
+        }
+
+        function _edShowNativeDownloadProgress(state) {
+            const ar = currentLanguage === 'ar';
+            const content = '<div id="edNativeDownloadProgress" class="ed-native-download-card" dir="' + (ar ? 'rtl' : 'ltr') + '">' +
+                '<div class="ed-native-download-top">' +
+                    '<div class="ed-native-download-lock"><i class="fas fa-shield-alt"></i></div>' +
+                    '<div class="ed-native-download-heading"><h3>' + _edNativeDownloadText('title') + '</h3><p>' + _edNativeDownloadText('encrypted') + '</p></div>' +
+                '</div>' +
+                '<div class="ed-native-download-status" data-role="status">' + _edNativeDownloadText('preparing') + '</div>' +
+                '<div class="ed-native-download-stage" data-role="stage">' + _edNativeDownloadText('preparing') + '</div>' +
+                '<div class="ed-native-download-track"><div class="ed-native-download-track-fill" data-role="bar" style="width:3%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>' +
+                '<div class="ed-native-download-metrics">' +
+                    '<div><small>' + _edNativeDownloadText('percent') + '</small><strong data-role="percent">—</strong></div>' +
+                    '<div><small>' + _edNativeDownloadText('size') + '</small><strong data-role="size">0 B</strong></div>' +
+                    '<div><small>' + _edNativeDownloadText('speed') + '</small><strong data-role="speed">0 B/s</strong></div>' +
+                '</div>' +
+                '<div class="ed-native-download-actions">' +
+                    '<button type="button" class="btn btn-primary" data-action="pause">' + _edNativeDownloadText('pause') + '</button>' +
+                    '<button type="button" class="btn btn-outline" data-action="cancel">' + _edNativeDownloadText('cancel') + '</button>' +
+                '</div>' +
+                '<div class="ed-native-download-footer">' +
+                    '<button type="button" class="btn btn-outline btn-sm" data-action="saved"><i class="fas fa-folder-open"></i> ' + _edNativeDownloadText('saved') + '</button>' +
+                '</div></div>';
+            showModal(content);
+            const root = document.getElementById('edNativeDownloadProgress');
+            if (!root) return;
+            const pause = root.querySelector('[data-action="pause"]');
+            const cancel = root.querySelector('[data-action="cancel"]');
+            const saved = root.querySelector('[data-action="saved"]');
+            if (pause) pause.addEventListener('click', async () => {
+                try {
+                    const current = state.snapshot || {};
+                    if (current.status === 'paused' || pause.dataset.mode === 'resume') {
+                        await state.bridge.resumeDownload(current.id);
+                    } else {
+                        await state.bridge.pauseDownload(current.id);
+                    }
+                    const next = await state.bridge.getActiveDownloads();
+                    state.snapshot = Array.isArray(next) ? next.find(item => item.videoId === state.videoId) || current : current;
+                    _edRenderNativeDownloadProgress(state.snapshot, state);
+                } catch (error) {
+                    showToast(String(error && error.message || error), 'error');
+                }
+            });
+            if (cancel) cancel.addEventListener('click', async () => {
+                try {
+                    const current = state.snapshot || {};
+                    await state.bridge.cancelDownload(current.id);
+                    showToast(currentLanguage === 'ar' ? 'تم طلب إلغاء التنزيل.' : 'Download cancellation requested.', 'info');
+                } catch (error) {
+                    showToast(String(error && error.message || error), 'error');
+                }
+            });
+            if (saved) saved.addEventListener('click', () => window.openYouTubeOfflineLibrary());
+            _edRenderNativeDownloadProgress(state.snapshot, state);
+        }
+
+        async function _edWatchNativeDownload(state) {
+            if (state.watchPromise) return state.watchPromise;
+            state.watchPromise = (async () => {
+                const started = Date.now();
+                while (!state.finished && Date.now() - started < 6 * 60 * 60 * 1000) {
+                    try {
+                        const items = await state.bridge.getActiveDownloads();
+                        if (Array.isArray(items)) {
+                            const found = items.find(item => item && item.videoId === state.videoId);
+                            if (found) {
+                                state.snapshot = found;
+                                state.started = true;
+                                state.stage = found.stage || state.stage;
+                                _edRenderNativeDownloadProgress(found, state);
+                            }
+                        }
+                    } catch (_) {}
+                    await new Promise(resolve => setTimeout(resolve, 650));
+                }
+            })();
+            return state.watchPromise;
+        }
+
         window.downloadYouTubeVideoOffline = async function(button) {
             const bridge = window.edallDesktop;
             if (!button || !bridge || bridge.isDesktop !== true ||
@@ -3056,24 +3233,36 @@ word-spacing: normal !important;
             button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' +
                 (currentLanguage === 'ar' ? 'جارٍ جلب الجودات...' : 'Loading qualities...');
             try {
-                const formats = await bridge.getYoutubeFormats(videoId, true);
+                let formats = await bridge.getYoutubeFormats(videoId, false);
+                if (!formats || formats.fallback || !Array.isArray(formats.videos) || !formats.videos.length) {
+                    formats = await bridge.getYoutubeFormats(videoId, true);
+                }
                 const videos = formats && Array.isArray(formats.videos) ? formats.videos : [];
-                const heights = [...new Set(videos.map(item => Number(item.h)).filter(height => Number.isFinite(height) && height >= 144))].sort((a,b)=>b-a);
+                const qualities = new Map();
+                videos.forEach(item => {
+                    const height = Number(item.h);
+                    if (!Number.isFinite(height) || height < 144) return;
+                    const previous = qualities.get(height);
+                    if (!previous || (Number(item.sizeBytes) || 0) > (Number(previous.sizeBytes) || 0)) qualities.set(height, item);
+                });
+                const heights = [...qualities.keys()].sort((a,b)=>b-a);
                 if (!heights.length) throw new Error((formats && formats.error) || (currentLanguage === 'ar' ? 'لم يتم العثور على جودات متاحة.' : 'No downloadable qualities were found.'));
-                window._edPendingOfflineDownload = { videoId, courseId, lessonId, heights };
-                const options = heights.map(height => '<option value="' + height + '"' +
-                    (height === heights[0] ? ' selected' : '') + '>' + height + 'p</option>').join('');
+                window._edPendingOfflineDownload = { videoId, courseId, lessonId, heights, title: formats.title || '' };
                 const isArabic = currentLanguage === 'ar';
-                const content = '<div style="max-width:460px;margin:0 auto;padding:8px 4px;">' +
-                    '<div style="width:54px;height:54px;border-radius:16px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;background:rgba(37,99,235,.12);color:var(--primary);font-size:1.4rem;"><i class="fas fa-lock"></i></div>' +
-                    '<h3 style="text-align:center;margin:0 0 8px;">' + (isArabic ? 'تنزيل فيديو مشفّر' : 'Encrypted video download') + '</h3>' +
-                    '<p style="text-align:center;color:var(--text-muted);line-height:1.7;margin:0 0 14px;">' +
-                    (isArabic ? 'اختر جودة الفيديو. سيُحفظ مسار الصورة ومسار الصوت كلٌ على حدة، مشفّرين داخل التطبيق.' : 'Choose a quality. The video and audio tracks are saved separately and encrypted inside the app.') + '</p>' +
-                    '<label for="edNativeOfflineQuality" style="display:block;font-weight:700;margin-bottom:7px;">' + (isArabic ? 'جودة التنزيل' : 'Download quality') + '</label>' +
-                    '<select id="edNativeOfflineQuality" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;">' + options + '</select>' +
-                    '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px;">' +
-                    '<button type="button" class="btn btn-primary" onclick="window.confirmNativeOfflineDownload()"><i class="fas fa-download"></i> ' + (isArabic ? 'متابعة التنزيل' : 'Continue download') + '</button>' +
-                    '<button type="button" class="btn btn-outline" onclick="window.closeModal()">' + (isArabic ? 'إلغاء' : 'Cancel') + '</button>' +
+                const options = heights.map(height => {
+                    const item = qualities.get(height);
+                    const size = Number(item.sizeBytes) > 0 ? ' — ' + _edNativeBytes(item.sizeBytes) : '';
+                    return '<option value="' + height + '"' + (height === heights[0] ? ' selected' : '') + '>' + height + 'p' + size + '</option>';
+                }).join('');
+                const content = '<div class="ed-native-quality-card" dir="' + (isArabic ? 'rtl' : 'ltr') + '">' +
+                    '<div class="ed-native-quality-icon"><i class="fas fa-lock"></i></div>' +
+                    '<h3>' + (isArabic ? 'تنزيل مشفّر بجودة عالية' : 'Secure offline download') + '</h3>' +
+                    '<p>' + (isArabic ? 'اختر جودة الفيديو؛ سيتم حفظ الصورة والصوت كلٌ على حدة داخل ملفات مشفّرة.' : 'Choose a video quality. Video and audio will be saved separately in encrypted files.') + '</p>' +
+                    '<label for="edNativeOfflineQuality">' + (isArabic ? 'جودة الفيديو' : 'Video quality') + '</label>' +
+                    '<select id="edNativeOfflineQuality">' + options + '</select>' +
+                    '<div class="ed-native-quality-actions">' +
+                        '<button type="button" class="btn btn-primary" onclick="window.confirmNativeOfflineDownload()"><i class="fas fa-download"></i> ' + (isArabic ? 'تنزيل الآن' : 'Download now') + '</button>' +
+                        '<button type="button" class="btn btn-outline" onclick="window.closeModal()">' + (isArabic ? 'إلغاء' : 'Cancel') + '</button>' +
                     '</div></div>';
                 showModal(content);
             } catch (error) {
@@ -3097,7 +3286,6 @@ word-spacing: normal !important;
             window.closeModal();
             window._edPendingOfflineDownload = null;
             const bridge = window.edallDesktop;
-            const isAndroid = bridge && bridge.isAndroid === true;
             try {
                 const { data, error } = await sb.auth.getSession();
                 const session = data && data.session;
@@ -3117,27 +3305,46 @@ word-spacing: normal !important;
                         if (!proceed) return;
                     }
                 }
-                showToast(currentLanguage === 'ar' ? 'بدأ تجهيز التنزيل المشفّر...' : 'Preparing encrypted download...', 'info');
+                const state = {
+                    bridge,
+                    videoId: pending.videoId,
+                    snapshot: { videoId: pending.videoId, title: pending.title, height: quality, status: 'preparing', totalBytes: null, bytesDownloaded: 0, speedBytesPerSecond: 0 },
+                    stage: 'preparing',
+                    started: false,
+                    finished: false,
+                    watchPromise: null
+                };
+                _edShowNativeDownloadProgress(state);
+                const watcher = _edWatchNativeDownload(state);
                 let result;
-                if (isAndroid && typeof bridge.downloadOfflineVideo === 'function') {
-                    result = await bridge.downloadOfflineVideo(
-                        pending.videoId, quality, pending.courseId, pending.lessonId,
-                        accessToken, SUPABASE_URL, SUPABASE_ANON_KEY
-                    );
-                } else {
+                try {
                     const download = bridge.downloadOfflineVideo || bridge.downloadOffline;
                     result = await download(
                         pending.videoId, quality, pending.courseId, pending.lessonId,
                         accessToken, SUPABASE_URL, SUPABASE_ANON_KEY
                     );
+                } finally {
+                    state.finished = true;
+                    await watcher;
                 }
                 if (!result || (result.success !== true && !result.id)) {
                     throw new Error(result && result.error || (currentLanguage === 'ar' ? 'فشل التنزيل.' : 'The download failed.'));
                 }
-                showToast(currentLanguage === 'ar'
-                    ? 'تم حفظ الفيديو والصوت مشفّرين. ستُحذف النسخة تلقائيًا بعد 30 يومًا.'
-                    : 'Video and audio were saved encrypted. This copy expires automatically after 30 days.', 'success');
+                state.snapshot = { ...state.snapshot, status: 'completed', percent: 100, bytesDownloaded: Number(result.sizeBytes) || state.snapshot.bytesDownloaded, speedBytesPerSecond: 0 };
+                _edRenderNativeDownloadProgress(state.snapshot, state);
+                const status = document.querySelector('#edNativeDownloadProgress [data-role="status"]');
+                const stage = document.querySelector('#edNativeDownloadProgress [data-role="stage"]');
+                if (status) status.textContent = _edNativeDownloadText('complete');
+                if (stage) stage.textContent = _edNativeDownloadText('success');
+                showToast(_edNativeDownloadText('success'), 'success');
             } catch (error) {
+                const progress = document.getElementById('edNativeDownloadProgress');
+                if (progress) {
+                    const status = progress.querySelector('[data-role="status"]');
+                    const stage = progress.querySelector('[data-role="stage"]');
+                    if (status) status.textContent = _edNativeDownloadText('failed');
+                    if (stage) stage.textContent = String(error && error.message || error);
+                }
                 showToast((currentLanguage === 'ar' ? 'تعذر حفظ الفيديو: ' : 'Could not save video: ') +
                     String(error && error.message || error), 'error');
             }
@@ -3485,6 +3692,246 @@ if (existingWatermark && !layerHost.contains(existingWatermark)) {
                     position: absolute !important; left: 0; right: 0; bottom: 0; padding-bottom: max(10px, env(safe-area-inset-bottom)) !important; padding-left: max(10px, env(safe-area-inset-left)) !important; padding-right: max(10px, env(safe-area-inset-right)) !important;
                 }
                 .edv-wrap:-webkit-full-screen .plyr__controls { position: absolute !important; left: 0; right: 0; bottom: 0; }
+
+                /* ED-ALL premium Plyr skin: preserve the platform palette in light and dark modes. */
+                .edv-wrap {
+                    border-radius: 18px;
+                    border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+                    background: #080d17;
+                    box-shadow: 0 18px 46px rgba(2, 6, 23, .24), 0 3px 12px rgba(2, 6, 23, .12);
+                    isolation: isolate;
+                }
+                .edv-wrap .plyr {
+                    color: #fff;
+                    font-family: inherit;
+                    border-radius: inherit;
+                    background: #080d17;
+                }
+                .edv-wrap .plyr__video-wrapper,
+                .edv-wrap .plyr__video-embed {
+                    background: radial-gradient(ellipse at 50% 38%, #17243a 0%, #080d17 72%);
+                }
+                .edv-wrap .plyr__controls {
+                    padding: 12px 15px max(12px, env(safe-area-inset-bottom)) !important;
+                    gap: 4px;
+                    background: linear-gradient(0deg, rgba(5, 10, 20, .98), rgba(5, 10, 20, .82) 70%, transparent) !important;
+                    backdrop-filter: blur(14px);
+                }
+                .edv-wrap .plyr__control {
+                    border-radius: 10px;
+                    transition: background .18s ease, transform .18s ease, color .18s ease;
+                }
+                .edv-wrap .plyr__control:hover,
+                .edv-wrap .plyr__control[aria-expanded="true"] {
+                    color: #fff !important;
+                    background: linear-gradient(135deg, var(--primary), var(--accent)) !important;
+                }
+                .edv-wrap .plyr__control--overlaid {
+                    display: grid;
+                    place-items: center;
+                    width: 76px;
+                    height: 76px;
+                    border: 1px solid rgba(255,255,255,.35);
+                    border-radius: 24px;
+                    color: #fff !important;
+                    background: linear-gradient(135deg, var(--primary), var(--accent)) !important;
+                    box-shadow: 0 14px 40px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.25);
+                    transition: transform .2s ease, box-shadow .2s ease;
+                }
+                .edv-wrap .plyr__control--overlaid:hover {
+                    transform: translateY(-2px) scale(1.04);
+                    box-shadow: 0 18px 48px rgba(0,0,0,.46), inset 0 1px 0 rgba(255,255,255,.3);
+                }
+                .edv-wrap .plyr__progress input[type="range"],
+                .edv-wrap .plyr__volume input[type="range"] {
+                    color: var(--primary);
+                }
+                .edv-wrap .plyr__progress__buffer {
+                    color: rgba(255,255,255,.28);
+                }
+                .edv-wrap .plyr__time {
+                    color: rgba(255,255,255,.82);
+                    font-variant-numeric: tabular-nums;
+                }
+                .edv-wrap .plyr__menu__container {
+                    max-height: min(70vh, 440px);
+                    overflow-y: auto;
+                    padding: 6px;
+                    border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+                    border-radius: 15px;
+                    color: var(--text);
+                    background: var(--card);
+                    box-shadow: 0 18px 48px rgba(2, 6, 23, .32);
+                }
+                .edv-wrap .plyr__menu__container .plyr__control {
+                    border-radius: 9px;
+                }
+                .edv-wrap .plyr__tooltip {
+                    border: 1px solid rgba(255,255,255,.1);
+                    border-radius: 8px;
+                    color: var(--text);
+                    background: var(--card);
+                    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+                }
+
+                /* Native encrypted-download dialog */
+                .ed-native-quality-card,
+                .ed-native-download-card {
+                    width: min(100%, 520px);
+                    margin: 0 auto;
+                    padding: 8px 4px 4px;
+                    color: var(--text);
+                }
+                .ed-native-quality-icon,
+                .ed-native-download-lock {
+                    display: grid;
+                    place-items: center;
+                    flex: 0 0 auto;
+                    width: 54px;
+                    height: 54px;
+                    border-radius: 17px;
+                    color: #fff;
+                    font-size: 21px;
+                    background: linear-gradient(135deg, var(--primary), var(--accent));
+                    box-shadow: 0 10px 25px color-mix(in srgb, var(--accent) 25%, transparent);
+                }
+                .ed-native-quality-icon { margin: 0 auto 14px; }
+                .ed-native-quality-card h3 {
+                    margin: 0 0 9px;
+                    text-align: center;
+                    font-size: 1.22rem;
+                    font-weight: 900;
+                }
+                .ed-native-quality-card p {
+                    margin: 0 auto 18px;
+                    max-width: 440px;
+                    color: var(--text-muted);
+                    line-height: 1.75;
+                    text-align: center;
+                    font-size: .94rem;
+                }
+                .ed-native-quality-card label {
+                    display: block;
+                    margin: 0 0 8px;
+                    font-weight: 800;
+                }
+                .ed-native-quality-card select {
+                    width: 100%;
+                    min-height: 50px;
+                    margin: 0;
+                    border: 1px solid var(--border);
+                    border-radius: 13px;
+                    color: var(--text);
+                    background: var(--card);
+                    font: inherit;
+                }
+                .ed-native-quality-actions,
+                .ed-native-download-actions {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 9px;
+                    margin-top: 17px;
+                }
+                .ed-native-quality-actions > button,
+                .ed-native-download-actions > button {
+                    flex: 1 1 145px;
+                    min-height: 45px;
+                }
+                .ed-native-download-top {
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    margin-bottom: 18px;
+                }
+                .ed-native-download-heading { min-width: 0; }
+                .ed-native-download-heading h3 {
+                    margin: 0 0 5px;
+                    font-size: 1.14rem;
+                    font-weight: 900;
+                }
+                .ed-native-download-heading p {
+                    margin: 0;
+                    color: var(--text-muted);
+                    font-size: .83rem;
+                    line-height: 1.55;
+                }
+                .ed-native-download-status {
+                    margin: 12px 0 4px;
+                    font-size: .98rem;
+                    font-weight: 850;
+                }
+                .ed-native-download-stage {
+                    min-height: 22px;
+                    color: var(--text-muted);
+                    font-size: .83rem;
+                }
+                .ed-native-download-track {
+                    width: 100%;
+                    height: 11px;
+                    margin: 13px 0 15px;
+                    overflow: hidden;
+                    border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+                    border-radius: 999px;
+                    background: color-mix(in srgb, var(--text) 9%, transparent);
+                }
+                .ed-native-download-track-fill {
+                    width: 0;
+                    height: 100%;
+                    border-radius: inherit;
+                    background: linear-gradient(90deg, var(--primary), var(--accent));
+                    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 44%, transparent);
+                    transition: width .28s ease;
+                }
+                .ed-native-download-track-fill.is-indeterminate {
+                    width: 34% !important;
+                    animation: edNativeDownloadPulse 1.25s ease-in-out infinite alternate;
+                }
+                @keyframes edNativeDownloadPulse {
+                    from { transform: translateX(-35%); opacity: .65; }
+                    to { transform: translateX(220%); opacity: 1; }
+                }
+                .ed-native-download-metrics {
+                    display: grid;
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 8px;
+                }
+                .ed-native-download-metrics > div {
+                    min-width: 0;
+                    padding: 11px 10px;
+                    border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+                    border-radius: 12px;
+                    background: color-mix(in srgb, var(--card-light) 84%, transparent);
+                }
+                .ed-native-download-metrics small,
+                .ed-native-download-metrics strong {
+                    display: block;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+                .ed-native-download-metrics small {
+                    margin-bottom: 5px;
+                    color: var(--text-muted);
+                    font-size: .72rem;
+                }
+                .ed-native-download-metrics strong {
+                    font-size: .91rem;
+                    font-weight: 900;
+                    font-variant-numeric: tabular-nums;
+                }
+                .ed-native-download-footer {
+                    display: flex;
+                    justify-content: center;
+                    margin-top: 12px;
+                }
+                @media (max-width: 560px) {
+                    .edv-wrap { border-radius: 12px; }
+                    .edv-wrap .plyr__controls { padding: 8px 7px max(8px, env(safe-area-inset-bottom)) !important; gap: 1px; }
+                    .edv-wrap .plyr__control--overlaid { width: 62px; height: 62px; border-radius: 20px; }
+                    .ed-native-download-metrics { gap: 5px; }
+                    .ed-native-download-metrics > div { padding: 9px 7px; }
+                    .ed-native-download-metrics strong { font-size: .78rem; }
+                }
 
             `;
             document.head.appendChild(style);
