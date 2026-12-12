@@ -1,0 +1,28 @@
+name: Validate native download UI
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "public/ed_master.html"
+      - "tools/validate-native-download-ui.mjs"
+      - ".github/workflows/validate-native-download-ui.yml"
+  push:
+    branches: [main]
+    paths:
+      - "public/ed_master.html"
+      - "tools/validate-native-download-ui.mjs"
+      - ".github/workflows/validate-native-download-ui.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate embedded platform scripts and native download UI
+        run: node tools/validate-native-download-ui.mjs
