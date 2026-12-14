@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T16:09:20.346Z",
+  "generatedAt": "2026-12-14T17:38:13.120Z",
   "refreshedDaily": true,
   "sourcesUpdated": {
     "piped": true,
@@ -13,8 +13,8 @@
         "provider": "piped",
         "official": true,
         "status": "degraded",
-        "score": 109269,
-        "responseMs": 3615,
+        "score": 109287,
+        "responseMs": 3262,
         "mediaProbe": {
           "ok": true,
           "isManifest": false,
@@ -105,8 +105,8 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:13.222Z",
-        "lastSuccessAt": "2026-12-13T16:09:13.222Z",
+        "lastCheckedAt": "2026-12-14T17:38:12.989Z",
+        "lastSuccessAt": "2026-12-14T17:38:12.989Z",
         "apiVerified": true,
         "error": null
       },
@@ -115,8 +115,8 @@
         "provider": "piped",
         "official": true,
         "status": "degraded",
-        "score": 109178,
-        "responseMs": 5437,
+        "score": 109251,
+        "responseMs": 3988,
         "mediaProbe": {
           "ok": true,
           "isManifest": false,
@@ -207,8 +207,8 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:11.604Z",
-        "lastSuccessAt": "2026-12-13T16:09:11.604Z",
+        "lastCheckedAt": "2026-12-14T17:38:11.395Z",
+        "lastSuccessAt": "2026-12-14T17:38:11.395Z",
         "apiVerified": true,
         "error": null
       },
@@ -218,7 +218,7 @@
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 315,
+        "responseMs": 193,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -230,7 +230,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:06.130Z",
+        "lastCheckedAt": "2026-12-14T17:38:07.319Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 1 attempt: HTTP 403 from https://pipedapi.kavin.rocks/streams/dQw4w9WgXcQ | Directory fetch failed after 1 attempt: HTTP 403 from https://pipedapi.kavin.rocks/streams/aqz-KE-bpKQ"
@@ -241,7 +241,7 @@
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 349,
+        "responseMs": 279,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -253,7 +253,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:06.167Z",
+        "lastCheckedAt": "2026-12-14T17:38:07.407Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 1 attempt: HTTP 403 from https://pipedapi.leptons.xyz/streams/dQw4w9WgXcQ | Directory fetch failed after 1 attempt: HTTP 403 from https://pipedapi.leptons.xyz/streams/aqz-KE-bpKQ"
@@ -264,7 +264,7 @@
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 1876,
+        "responseMs": 1045,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -276,7 +276,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:07.703Z",
+        "lastCheckedAt": "2026-12-14T17:38:08.180Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 1 attempt: HTTP 410 from https://pipedapi.adminforge.de/streams/dQw4w9WgXcQ | Directory fetch failed after 1 attempt: HTTP 410 from https://pipedapi.adminforge.de/streams/aqz-KE-bpKQ"
@@ -287,7 +287,7 @@
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 2108,
+        "responseMs": 1525,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -299,10 +299,33 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:11.539Z",
+        "lastCheckedAt": "2026-12-14T17:38:11.206Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: HTTP 502 from https://pipedapi.reallyaweso.me/streams/dQw4w9WgXcQ | Directory fetch failed after 3 attempts: HTTP 502 from https://pipedapi.reallyaweso.me/streams/aqz-KE-bpKQ"
+      },
+      {
+        "url": "https://pipedapi.orangenet.cc",
+        "provider": "piped",
+        "official": true,
+        "status": "unhealthy",
+        "score": 0,
+        "responseMs": 2264,
+        "mediaProbe": null,
+        "manifestProbe": null,
+        "videoCount": 0,
+        "audioCount": 0,
+        "audioAvailable": false,
+        "heights": [],
+        "sampleChecks": [],
+        "testedVideoIds": [
+          "dQw4w9WgXcQ",
+          "aqz-KE-bpKQ"
+        ],
+        "lastCheckedAt": "2026-12-14T17:38:13.120Z",
+        "lastSuccessAt": null,
+        "apiVerified": false,
+        "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
       },
       {
         "url": "https://pipedapi.darkness.services",
@@ -310,7 +333,7 @@
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 2675,
+        "responseMs": 2420,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -322,7 +345,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:12.374Z",
+        "lastCheckedAt": "2026-12-14T17:38:12.203Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
@@ -333,7 +356,7 @@
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 3610,
+        "responseMs": 2551,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -345,7 +368,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:09.431Z",
+        "lastCheckedAt": "2026-12-14T17:38:09.681Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
@@ -356,7 +379,7 @@
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 3781,
+        "responseMs": 2594,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -368,30 +391,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:09.607Z",
-        "lastSuccessAt": null,
-        "apiVerified": false,
-        "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
-      },
-      {
-        "url": "https://piped-api.codespace.cz",
-        "provider": "piped",
-        "official": true,
-        "status": "unhealthy",
-        "score": 0,
-        "responseMs": 3783,
-        "mediaProbe": null,
-        "manifestProbe": null,
-        "videoCount": 0,
-        "audioCount": 0,
-        "audioAvailable": false,
-        "heights": [],
-        "sampleChecks": [],
-        "testedVideoIds": [
-          "dQw4w9WgXcQ",
-          "aqz-KE-bpKQ"
-        ],
-        "lastCheckedAt": "2026-12-13T16:09:11.486Z",
+        "lastCheckedAt": "2026-12-14T17:38:09.727Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
@@ -402,7 +402,7 @@
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 3869,
+        "responseMs": 2648,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -414,18 +414,18 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:09.698Z",
+        "lastCheckedAt": "2026-12-14T17:38:09.783Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
       },
       {
-        "url": "https://pipedapi.drgns.space",
+        "url": "https://piped-api.codespace.cz",
         "provider": "piped",
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 3904,
+        "responseMs": 3112,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -437,30 +437,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:09.734Z",
-        "lastSuccessAt": null,
-        "apiVerified": false,
-        "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
-      },
-      {
-        "url": "https://pipedapi-libre.kavin.rocks",
-        "provider": "piped",
-        "official": true,
-        "status": "unhealthy",
-        "score": 0,
-        "responseMs": 4163,
-        "mediaProbe": null,
-        "manifestProbe": null,
-        "videoCount": 0,
-        "audioCount": 0,
-        "audioAvailable": false,
-        "heights": [],
-        "sampleChecks": [],
-        "testedVideoIds": [
-          "dQw4w9WgXcQ",
-          "aqz-KE-bpKQ"
-        ],
-        "lastCheckedAt": "2026-12-13T16:09:09.987Z",
+        "lastCheckedAt": "2026-12-14T17:38:11.292Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
@@ -471,7 +448,7 @@
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 4898,
+        "responseMs": 3598,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -483,18 +460,18 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:11.028Z",
+        "lastCheckedAt": "2026-12-14T17:38:10.917Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
       },
       {
-        "url": "https://pipedapi.orangenet.cc",
+        "url": "https://pipedapi.drgns.space",
         "provider": "piped",
         "official": true,
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 10612,
+        "responseMs": 3719,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -506,10 +483,33 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:20.346Z",
+        "lastCheckedAt": "2026-12-14T17:38:10.856Z",
         "lastSuccessAt": null,
         "apiVerified": false,
-        "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: HTTP 502 from https://pipedapi.orangenet.cc/streams/dQw4w9WgXcQ | Directory fetch failed after 3 attempts: HTTP 502 from https://pipedapi.orangenet.cc/streams/aqz-KE-bpKQ"
+        "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
+      },
+      {
+        "url": "https://pipedapi-libre.kavin.rocks",
+        "provider": "piped",
+        "official": true,
+        "status": "unhealthy",
+        "score": 0,
+        "responseMs": 3819,
+        "mediaProbe": null,
+        "manifestProbe": null,
+        "videoCount": 0,
+        "audioCount": 0,
+        "audioAvailable": false,
+        "heights": [],
+        "sampleChecks": [],
+        "testedVideoIds": [
+          "dQw4w9WgXcQ",
+          "aqz-KE-bpKQ"
+        ],
+        "lastCheckedAt": "2026-12-14T17:38:10.951Z",
+        "lastSuccessAt": null,
+        "apiVerified": false,
+        "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 3 attempts: fetch failed | Directory fetch failed after 3 attempts: fetch failed"
       }
     ],
     "invidious": [
@@ -521,12 +521,12 @@
         "directoryApiListed": true,
         "apiProbeCandidate": true,
         "cors": true,
-        "uptime": 99.966,
+        "uptime": 99.891,
         "monitorDown": false,
-        "listedVersion": "2026.12.13-0875fd0",
+        "listedVersion": "2026.12.13-a42099a",
         "status": "degraded",
-        "score": 217300,
-        "responseMs": 6000,
+        "score": 217339,
+        "responseMs": 5209,
         "mediaProbe": {
           "ok": true,
           "isManifest": false,
@@ -652,8 +652,8 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:11.836Z",
-        "lastSuccessAt": "2026-12-13T16:09:11.836Z",
+        "lastCheckedAt": "2026-12-14T17:38:12.350Z",
+        "lastSuccessAt": "2026-12-14T17:38:12.350Z",
         "apiVerified": true,
         "error": null
       },
@@ -670,7 +670,7 @@
         "listedVersion": "2026.12.10-ae125b5d",
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 1570,
+        "responseMs": 1216,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -682,7 +682,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:07.401Z",
+        "lastCheckedAt": "2026-12-14T17:38:08.353Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 1 attempt: HTTP 403 from https://invidious.nerdvpn.de/api/v1/videos/dQw4w9WgXcQ?fields=title,lengthSeconds,liveNow,hlsUrl,dashUrl,formatStreams,adaptiv | Directory fetch failed after 1 attempt: HTTP 403 from https://invidious.nerdvpn.de/api/v1/videos/aqz-KE-bpKQ?fields=title,lengthSeconds,liveNow,hlsUrl,dashUrl,formatStreams,adaptiv"
@@ -697,10 +697,10 @@
         "cors": false,
         "uptime": 100,
         "monitorDown": false,
-        "listedVersion": "2026.12.12-d162b3e",
+        "listedVersion": "2026.12.14-d4fedf9",
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 2113,
+        "responseMs": 1717,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -712,7 +712,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:07.947Z",
+        "lastCheckedAt": "2026-12-14T17:38:08.856Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 1 attempt: HTTP 403 from https://invidious.tiekoetter.com/api/v1/videos/dQw4w9WgXcQ?fields=title,lengthSeconds,liveNow,hlsUrl,dashUrl,formatStreams,ada | Directory fetch failed after 1 attempt: HTTP 403 from https://invidious.tiekoetter.com/api/v1/videos/aqz-KE-bpKQ?fields=title,lengthSeconds,liveNow,hlsUrl,dashUrl,formatStreams,ada"
@@ -730,7 +730,7 @@
         "listedVersion": "2026.12.08-8b63c4f",
         "status": "unhealthy",
         "score": 0,
-        "responseMs": 2224,
+        "responseMs": 1782,
         "mediaProbe": null,
         "manifestProbe": null,
         "videoCount": 0,
@@ -742,7 +742,7 @@
           "dQw4w9WgXcQ",
           "aqz-KE-bpKQ"
         ],
-        "lastCheckedAt": "2026-12-13T16:09:08.059Z",
+        "lastCheckedAt": "2026-12-14T17:38:08.922Z",
         "lastSuccessAt": null,
         "apiVerified": false,
         "error": "API was reachable, but no sample returned a browser-playable video+audio path: Directory fetch failed after 1 attempt: HTTP 403 from https://inv.nadeko.net/api/v1/videos/dQw4w9WgXcQ?fields=title,lengthSeconds,liveNow,hlsUrl,dashUrl,formatStreams,adaptiveForma | Directory fetch failed after 1 attempt: HTTP 403 from https://inv.nadeko.net/api/v1/videos/aqz-KE-bpKQ?fields=title,lengthSeconds,liveNow,hlsUrl,dashUrl,formatStreams,adaptiveForma"
